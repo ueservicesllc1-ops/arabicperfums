@@ -8,7 +8,10 @@ import { useCart } from "@/context/CartContext";
 
 export function ProductCard({ product }: { product: Product }) {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
   const { addItem } = useCart();
+
+  if (imgFailed) return null;
 
   const variant = product.variants[selectedVariantIdx] || product.variants[0];
   const discountPercent = Math.round(
@@ -28,12 +31,13 @@ export function ProductCard({ product }: { product: Product }) {
       {/* Image Well */}
       <Link
         href={`/perfume/${product.slug}`}
-        className="relative aspect-square bg-[#F7F5F0] border-b border-[#E6E3DC] overflow-hidden block"
+        className="relative aspect-square bg-white border-b border-[#E6E3DC] overflow-hidden flex items-center justify-center p-3"
       >
         <img
           src={product.image}
           alt={`${product.brand} ${product.name}`}
-          className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
+          onError={() => setImgFailed(true)}
+          className="w-full h-full object-contain group-hover:scale-[1.04] transition-transform duration-500 ease-out"
         />
 
         {product.badge && (

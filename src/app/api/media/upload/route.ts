@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isAdminRequestAuthenticated } from "@/lib/adminAuth";
 import { isB2Configured, uploadMediaToB2 } from "@/lib/b2";
 import { saveMediaRecordToFirestore } from "@/lib/firestore";
 
@@ -18,6 +19,12 @@ function detectMediaType(mimeType: string): "image" | "video" | "audio" {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!(await isAdminRequestAuthenticated())) {
+      return NextResponse.json(
+        { error: "No autorizado. Ingresa el PIN de administrador." },
+        { status: 401 }
+      );
+    }
     if (!isB2Configured()) {
       return NextResponse.json(
         { error: "Backblaze B2 no está configurado." },

@@ -8,6 +8,7 @@ import { useCart } from "@/context/CartContext";
 export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
+  const [imgSrc, setImgSrc] = useState(product.image);
   const { addItem } = useCart();
 
   const variant = product.variants[selectedIdx] || product.variants[0];
@@ -19,11 +20,12 @@ export function ProductDetailClient({ product }: { product: Product }) {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
       {/* Left: Studio Image */}
       <div className="lg:col-span-6">
-        <div className="bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm aspect-square overflow-hidden relative">
+        <div className="bg-white border border-[#E6E3DC] rounded-sm aspect-square overflow-hidden relative flex items-center justify-center p-6">
           <img
-            src={product.image}
+            src={imgSrc}
             alt={`${product.brand} ${product.name}`}
-            className="w-full h-full object-cover"
+            onError={() => setImgSrc("/images/perfume-oud-amber.jpg")}
+            className="w-full h-full object-contain"
           />
           {product.badge && (
             <span className="absolute top-4 left-4 px-3 py-1 text-xs font-semibold uppercase tracking-wider bg-white border border-[#E6E3DC] text-zinc-800 rounded-sm">

@@ -1,11 +1,17 @@
 import { Suspense } from "react";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
+import { getCatalogProducts } from "@/lib/catalog";
 
 export const metadata = {
   title: "Catálogo de Perfumes | Arabic Perfums",
   description:
     "Explora nuestro catálogo completo de perfumes árabes, alta perfumería nicho y diseñador con filtros por marca, categoría, género y precio.",
 };
+
+async function LiveCatalogLoader() {
+  const { products } = await getCatalogProducts();
+  return <CatalogBrowser products={products} />;
+}
 
 export default function CatalogoPage() {
   return (
@@ -28,11 +34,11 @@ export default function CatalogoPage() {
       <Suspense
         fallback={
           <div className="max-w-7xl mx-auto px-4 py-12 text-sm text-zinc-500">
-            Cargando catálogo...
+            Cargando catálogo en vivo...
           </div>
         }
       >
-        <CatalogBrowser />
+        <LiveCatalogLoader />
       </Suspense>
     </div>
   );

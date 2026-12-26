@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PERFUMES } from "@/data/perfumes";
+import { getCatalogProducts } from "@/lib/catalog";
 import { getStripeClient } from "@/lib/stripe";
 import { getShippingHandlingFeeUsd } from "@/lib/shippo";
 import { ShippingAddress, ShippingRate } from "@/types/store";
@@ -33,9 +33,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const { products } = await getCatalogProducts();
+
     // Validación estricta de precios en servidor
     const verifiedItems = items.map((item) => {
-      const product = PERFUMES.find((p) => p.id === item.productId);
+      const product = products.find((p) => p.id === item.productId);
       const variant = product?.variants.find((v) => v.id === item.variantId);
       if (!product || !variant) {
         throw new Error(`Producto inválido: ${item.productId}`);

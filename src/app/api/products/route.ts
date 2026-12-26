@@ -1,14 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getCatalogProducts } from "@/lib/catalog";
 import {
   getFirestoreDb,
-  getProductsFromFirestore,
   seedProductsToFirestore,
 } from "@/lib/firestore";
 import { Product } from "@/types/store";
 
 export async function GET() {
   try {
-    const result = await getProductsFromFirestore();
+    const result = await getCatalogProducts();
     return NextResponse.json(result);
   } catch (error) {
     console.error("Firestore products GET error:", error);

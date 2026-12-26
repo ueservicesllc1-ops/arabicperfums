@@ -18,6 +18,7 @@ export interface ProductVariant {
   id: string;
   sizeMl: number;
   sku: string;
+  barcode?: string;
   price: number;
   retailPrice: number;
   weightOz: number;

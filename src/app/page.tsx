@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -7,7 +8,7 @@ import {
   ArrowRight,
   Sparkles,
 } from "lucide-react";
-import { BRANDS, PERFUMES } from "@/data/perfumes";
+import { getCatalogProducts } from "@/lib/catalog";
 import { ProductCard } from "@/components/ProductCard";
 
 const FEATURED_COLLECTIONS = [
@@ -37,8 +38,80 @@ const FEATURED_COLLECTIONS = [
   },
 ];
 
+async function LiveBestSellersAndBrands() {
+  const { products } = await getCatalogProducts();
+  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
+  const displaySellers = bestSellers.length >= 4 ? bestSellers : products.slice(0, 4);
+  const liveBrands = Array.from(new Set(products.map((p) => p.brand)))
+    .sort()
+    .slice(0, 28);
+
+  return (
+    <>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E6E3DC]">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
+              Selección Destacada
+            </p>
+            <h2 className="font-serif text-3xl font-semibold text-zinc-900 mt-1">
+              Los Más Vendidos
+            </h2>
+          </div>
+          <Link
+            href="/catalogo"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B2D38] hover:underline"
+          >
+            Ver todo el catálogo ({products.length} fragancias)
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {displaySellers.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+
+        <div className="mt-10 text-center">
+          <Link
+            href="/catalogo"
+            className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#18181B] hover:bg-zinc-800 text-white text-sm font-semibold rounded-sm transition-colors"
+          >
+            Explorar el catálogo completo
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
+
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
+        <div className="border border-[#E6E3DC] bg-[#F7F5F0] rounded-sm p-6 sm:p-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
+              Directorio de Casas Perfumistas
+            </p>
+            <span className="text-xs text-zinc-500">
+              Haz clic en una casa para ver sus fragancias
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {liveBrands.map((brand) => (
+              <Link
+                key={brand}
+                href={`/catalogo?q=${encodeURIComponent(brand)}`}
+                className="px-3.5 py-2 bg-white border border-[#E6E3DC] hover:border-[#6B2D38] hover:text-[#6B2D38] text-xs font-semibold tracking-wider text-zinc-800 rounded-sm transition-colors"
+              >
+                {brand}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
 export default function HomePage() {
-  const bestSellers = PERFUMES.filter((p) => p.isBestSeller).slice(0, 4);
 
   return (
     <div>
@@ -202,67 +275,16 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Curated Best Sellers Preview (4 items only, linking to /catalogo) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E6E3DC]">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
-              Selección Destacada
-            </p>
-            <h2 className="font-serif text-3xl font-semibold text-zinc-900 mt-1">
-              Los Más Vendidos
-            </h2>
+      {/* Curated Best Sellers Preview + Live Brand Directory */}
+      <Suspense
+        fallback={
+          <div className="max-w-7xl mx-auto px-4 py-14 text-sm text-zinc-500">
+            Cargando fragancias destacadas...
           </div>
-          <Link
-            href="/catalogo"
-            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#6B2D38] hover:underline"
-          >
-            Ver todo el catálogo ({PERFUMES.length} fragancias)
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-
-        <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {bestSellers.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-
-        <div className="mt-10 text-center">
-          <Link
-            href="/catalogo"
-            className="inline-flex items-center gap-2 px-7 py-3.5 bg-[#18181B] hover:bg-zinc-800 text-white text-sm font-semibold rounded-sm transition-colors"
-          >
-            Explorar el catálogo completo
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
-
-      {/* Brand Directory Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-4">
-        <div className="border border-[#E6E3DC] bg-[#F7F5F0] rounded-sm p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
-              Directorio de Casas Perfumistas
-            </p>
-            <span className="text-xs text-zinc-500">
-              Haz clic en una casa para ver sus fragancias
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {BRANDS.map((brand) => (
-              <Link
-                key={brand}
-                href={`/catalogo?q=${encodeURIComponent(brand)}`}
-                className="px-3.5 py-2 bg-white border border-[#E6E3DC] hover:border-[#6B2D38] hover:text-[#6B2D38] text-xs font-semibold tracking-wider text-zinc-800 rounded-sm transition-colors"
-              >
-                {brand}
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
+        }
+      >
+        <LiveBestSellersAndBrands />
+      </Suspense>
     </div>
   );
 }

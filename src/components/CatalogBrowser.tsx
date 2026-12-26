@@ -3,10 +3,15 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
-import { BRANDS, CATEGORIES, PERFUMES } from "@/data/perfumes";
+import { CATEGORIES, PERFUMES } from "@/data/perfumes";
+import { Product } from "@/types/store";
 import { ProductCard } from "@/components/ProductCard";
 
-export function CatalogBrowser() {
+export function CatalogBrowser({
+  products = PERFUMES,
+}: {
+  products?: Product[];
+}) {
   const urlParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(urlParams.get("q") || "");
   const [selectedCategory, setSelectedCategory] = useState(
@@ -22,11 +27,21 @@ export function CatalogBrowser() {
   const [priceRange, setPriceRange] = useState<"all" | "under60" | "60to150" | "over150">("all");
   const [sortBy, setSortBy] = useState<"bestsellers" | "price-asc" | "price-desc" | "rating">("bestsellers");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(24);
+
+  const availableBrands = useMemo(
+    () => Array.from(new Set(products.map((p) => p.brand))).sort(),
+    [products]
+  );
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchQuery, selectedCategory, selectedGender, selectedBrand, priceRange, sortBy]);
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
 
-    const list = PERFUMES.filter((p) => {
+    const list = products.filter((p) => {
       const basePrice = Math.min(...p.variants.map((v) => v.price));
 
       if (q) {
@@ -35,6 +50,7 @@ export function CatalogBrowser() {
           p.name,
           p.subtitle,
           p.category,
+          ...p.variants.map((v) => `${v.sku} ${v.barcode || ""}`),
           ...p.notes.top,
           ...p.notes.heart,
           ...p.notes.base,
@@ -64,7 +80,7 @@ export function CatalogBrowser() {
       if (sortBy === "rating") return b.rating - a.rating;
       return (b.isBestSeller ? 1 : 0) - (a.isBestSeller ? 1 : 0) || b.reviewCount - a.reviewCount;
     });
-  }, [searchQuery, selectedCategory, selectedGender, selectedBrand, priceRange, sortBy]);
+  }, [products, searchQuery, selectedCategory, selectedGender, selectedBrand, priceRange, sortBy]);
 
   const hasActiveFilters = Boolean(
     searchQuery || selectedCategory || selectedGender || selectedBrand || priceRange !== "all"
@@ -102,8 +118,11 @@ export function CatalogBrowser() {
           </button>
 
           <span className="text-xs text-zinc-500">
-            Mostrando <strong className="text-zinc-900">{filtered.length}</strong> de{" "}
-            {PERFUMES.length} referencias
+            Mostrando{" "}
+            <strong className="text-zinc-900">
+              {Math.min(visibleCount, filtered.length)}
+            </strong>{" "}
+            de {filtered.length} referencias
           </span>
 
           <select
@@ -308,7 +327,7 @@ export function CatalogBrowser() {
                   Todas las marcas
                 </button>
               </li>
-              {BRANDS.map((brand) => (
+              {availableBrands.map((brand) => (
                 <li key={brand}>
                   <button
                     type="button"
@@ -346,11 +365,25 @@ export function CatalogBrowser() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
-              {filtered.map((product) => (
-                <ProductCard key={product.id} product={product} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                {filtered.slice(0, visibleCount).map((product) => (
+                  <ProductCard key={product.id} product={product} />
+                ))}
+              </div>
+              {visibleCount < filtered.length && (
+                <div className="mt-10 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + 24)}
+                    className="px-7 py-3 bg-[#18181B] hover:bg-zinc-800 text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer transition-colors"
+                  >
+                    Cargar más fragancias ({filtered.length - visibleCount}{" "}
+                    restantes)
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
