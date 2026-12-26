@@ -3,6 +3,7 @@ import { getStripeClient } from "@/lib/stripe";
 import { purchaseShippoLabel } from "@/lib/shippo";
 import { getFirestoreDb, saveOrderToFirestore } from "@/lib/firestore";
 import { sendOrderConfirmationEmail } from "@/lib/mailer";
+import { cancelAbandonedCartReminder } from "@/lib/abandonedCart";
 import { FieldValue } from "firebase-admin/firestore";
 
 export async function POST(req: NextRequest) {
@@ -61,6 +62,10 @@ export async function POST(req: NextRequest) {
         shippingCity: session.metadata?.shippingCity,
         createdAt: new Date().toISOString(),
       });
+
+      if (customerEmail) {
+        cancelAbandonedCartReminder(customerEmail);
+      }
 
       const siteUrl =
         process.env.NEXT_PUBLIC_SITE_URL || "https://arabicperfums.up.railway.app";

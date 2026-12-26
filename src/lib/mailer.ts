@@ -198,3 +198,68 @@ export async function sendOrderConfirmationEmail(params: {
 
   return { sent: true };
 }
+
+export async function sendAbandonedCartEmail(params: {
+  to: string;
+  customerName?: string;
+  items: Array<{ brand: string; name: string; sizeMl: number; quantity: number; price: number }>;
+  subtotal: number;
+  siteUrl: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  if (!isGmailConfigured()) {
+    return { sent: false, reason: "gmail_not_configured" };
+  }
+  if (!params.to || !params.items.length) {
+    return { sent: false, reason: "missing_data" };
+  }
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.GMAIL_USER!,
+      pass: process.env.GMAIL_APP_PASSWORD!,
+    },
+  });
+
+  const itemsHtml = params.items
+    .map(
+      (i) =>
+        `<li style="margin: 6px 0;"><strong>${i.brand}</strong> — ${i.name} (${i.sizeMl} ml) × ${i.quantity} — $${(
+          i.price * i.quantity
+        ).toFixed(2)} USD</li>`
+    )
+    .join("");
+
+  await transporter.sendMail({
+    from: `"Arabic Perfums" <${process.env.GMAIL_USER!}>`,
+    to: params.to,
+    subject: "Dejaste fragancias en tu bolsa — Arabic Perfums",
+    html: `
+      <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 32px; background: #FAF9F6; border: 1px solid #E6E3DC;">
+        <h1 style="color: #6B2D38; font-size: 24px; margin-bottom: 6px;">ARABIC PERFUMS</h1>
+        <p style="font-family: Arial, sans-serif; color: #8C6D46; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-top: 0;">
+          Recordatorio de Carrito
+        </p>
+        <p style="font-family: Arial, sans-serif; color: #18181B; font-size: 15px; line-height: 1.6;">
+          Hola <strong>${params.customerName || "cliente"}</strong>, notamos que dejaste estas fragancias en tu bolsa. Todavía están disponibles para despacho hoy:
+        </p>
+        <ul style="font-family: Arial, sans-serif; background: #FFFFFF; border: 1px solid #E6E3DC; padding: 16px 28px; margin: 20px 0; font-size: 13px; color: #27272A;">
+          ${itemsHtml}
+        </ul>
+        <p style="font-family: Arial, sans-serif; color: #18181B; font-size: 14px;">
+          <strong>Subtotal:</strong> $${params.subtotal.toFixed(2)} USD · Usa el código <strong>BIENVENIDO10</strong> para 10% DTO. en tu primera compra.
+        </p>
+        <p style="margin: 24px 0;">
+          <a href="${params.siteUrl}/carrito" style="font-family: Arial, sans-serif; background: #6B2D38; color: #FFFFFF; padding: 12px 24px; text-decoration: none; font-weight: bold; font-size: 13px; border-radius: 2px;">
+            Completar mi compra
+          </a>
+        </p>
+        <p style="font-family: Arial, sans-serif; color: #71717A; font-size: 12px;">
+          Si ya realizaste tu pedido, puedes ignorar este mensaje.
+        </p>
+      </div>
+    `,
+  });
+
+  return { sent: true };
+}

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
 import { sendOrderConfirmationEmail } from "@/lib/mailer";
+import { cancelAbandonedCartReminder } from "@/lib/abandonedCart";
 
 export async function POST(req: NextRequest) {
   try {
@@ -24,6 +25,7 @@ export async function POST(req: NextRequest) {
 
       const to =
         session.customer_details?.email || session.customer_email || "";
+      if (to) cancelAbandonedCartReminder(to);
       const result = await sendOrderConfirmationEmail({
         sessionId: session.id,
         to,
@@ -43,6 +45,7 @@ export async function POST(req: NextRequest) {
 
     // Modo demo
     if (body.email) {
+      cancelAbandonedCartReminder(body.email);
       const result = await sendOrderConfirmationEmail({
         sessionId,
         to: body.email,

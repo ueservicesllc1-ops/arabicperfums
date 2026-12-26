@@ -13,6 +13,8 @@ import {
   LogOut,
   Sparkles,
   X,
+  DollarSign,
+  Search,
 } from "lucide-react";
 
 interface MissingPhotoItem {
@@ -28,6 +30,28 @@ const SAMPLE_CSV = `brand,name,sizeMl,costPrice,retailPrice,category,gender,imag
 LATTAFA,Bade'e Al Oud Amethyst,100,29.50,55.00,Árabes & Oud,Unisex,/images/perfume-oud-amber.jpg
 ARMAF,Club de Nuit Urban Man Elixir,105,36.00,68.00,Árabes & Oud,Hombre,/images/perfume-noir-smoke.jpg
 CREED,Aventus Eau de Parfum,100,245.00,495.00,Nicho,Hombre,/images/perfume-royal-gold.jpg`;
+
+interface PrecioWebItem {
+  id: string;
+  brand: string;
+  name: string;
+  sku: string;
+  image: string;
+  currentWebPrice: number;
+  customPrecioWeb: number | null;
+}
+
+interface FragranceNetResult {
+  results: Array<{
+    store?: string;
+    title?: string;
+    fragrancenetPrice: number;
+    suggestedWebPrice: number;
+    productUrl?: string;
+  }>;
+  url: string | null;
+  directSearchUrl: string;
+}
 
 interface PreviewItem {
   id: string;
@@ -61,6 +85,34 @@ export default function AdminImportarPage() {
   const [activeSearchItem, setActiveSearchItem] =
     useState<MissingPhotoItem | null>(null);
 
+  const [precioItems, setPrecioItems] = useState<PrecioWebItem[]>([]);
+  const [precioFilter, setPrecioFilter] = useState("");
+  const [precioDrafts, setPrecioDrafts] = useState<Record<string, string>>({});
+  const [savingPrecioId, setSavingPrecioId] = useState<string | null>(null);
+  const [searchingFnId, setSearchingFnId] = useState<string | null>(null);
+  const [fnResults, setFnResults] = useState<Record<string, FragranceNetResult>>({});
+
+  const [bdPage, setBdPage] = useState(1);
+  const [syncingBd, setSyncingBd] = useState(false);
+  const [bdStatusMsg, setBdStatusMsg] = useState("");
+  const [bdHasMore, setBdHasMore] = useState(true);
+
+  const loadPreciosWeb = () => {
+    fetch("/api/products/preciosweb")
+      .then((r) => r.json())
+      .then((data) => {
+        const list: PrecioWebItem[] = data.items || [];
+        setPrecioItems(list);
+        const drafts: Record<string, string> = {};
+        list.forEach((it) => {
+          drafts[it.id] =
+            it.customPrecioWeb !== null ? it.customPrecioWeb.toFixed(2) : "";
+        });
+        setPrecioDrafts(drafts);
+      })
+      .catch(() => {});
+  };
+
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState("");
@@ -86,6 +138,7 @@ export default function AdminImportarPage() {
         setAuthenticated(isAuth);
         if (isAuth) {
           loadMissingPhotos();
+          loadPreciosWeb();
         }
       })
       .catch(() => {})
@@ -110,6 +163,7 @@ export default function AdminImportarPage() {
       setAuthenticated(true);
       setPinInput("");
       loadMissingPhotos();
+      loadPreciosWeb();
     } catch {
       setPinError("Error de red al verificar PIN.");
     } finally {
@@ -173,6 +227,87 @@ export default function AdminImportarPage() {
       setErrorMsg("Error de red al asignar la foto.");
     } finally {
       setUploadingId(null);
+    }
+  };
+
+  const handleSyncBulkDepotBatch = async () => {
+    setSyncingBd(true);
+    setErrorMsg("");
+    setBdStatusMsg("");
+    try {
+      const res = await fetch("/api/products/sync-bulkdepot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ page: bdPage }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "No se pudo importar el lote.");
+        return;
+      }
+      setBdHasMore(Boolean(data.hasMore));
+      setBdStatusMsg(
+        `Lote #${bdPage} importado: ${data.importedCount} perfumes con fotos en B2 y preciosweb listos (Total acumulados: ${data.totalInB2}).`
+      );
+      if (data.hasMore) {
+        setBdPage((p) => p + 1);
+      }
+      loadPreciosWeb();
+    } catch {
+      setErrorMsg("Error de red al importar lote de BulkDepotUSA.");
+    } finally {
+      setSyncingBd(false);
+    }
+  };
+
+  const handleSearchFragranceNet = async (item: PrecioWebItem) => {
+    setSearchingFnId(item.id);
+    setErrorMsg("");
+    try {
+      const q = `${item.brand} ${item.name}`;
+      const res = await fetch(
+        `/api/products/search-fragrancenet?q=${encodeURIComponent(q)}`
+      );
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "No se pudo buscar en FragranceNet.");
+        return;
+      }
+      setFnResults((prev) => ({ ...prev, [item.id]: data }));
+    } catch {
+      setErrorMsg("Error de red al buscar en FragranceNet.");
+    } finally {
+      setSearchingFnId(null);
+    }
+  };
+
+  const handleSavePrecioWeb = async (
+    productId: string,
+    resetToAuto = false
+  ) => {
+    setSavingPrecioId(productId);
+    setErrorMsg("");
+    try {
+      const value = resetToAuto
+        ? null
+        : parseFloat(precioDrafts[productId] || "0");
+      const res = await fetch("/api/products/preciosweb", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId, precioWeb: value }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErrorMsg(data.error || "No se pudo guardar el precio.");
+        return;
+      }
+      setPhotoMsg("Precio web guardado con éxito");
+      setTimeout(() => setPhotoMsg(""), 3500);
+      loadPreciosWeb();
+    } catch {
+      setErrorMsg("Error de red al guardar el precio.");
+    } finally {
+      setSavingPrecioId(null);
     }
   };
 
@@ -454,6 +589,247 @@ export default function AdminImportarPage() {
             ))}
           </div>
         )}
+      </section>
+
+      {/* Sección: Importar de 50 en 50 desde BulkDepotUSA */}
+      <section className="bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C6D46]">
+              Sincronización Mayorista (NJ, USA)
+            </p>
+            <h2 className="font-serif text-2xl font-semibold text-zinc-900 mt-0.5">
+              Cargar Perfumes de BulkDepotUSA (50 en 50)
+            </h2>
+            <p className="text-xs text-zinc-600 mt-1">
+              Descarga cada lote de 50 perfumes, sube sus fotos a Backblaze B2,
+              aplica <strong>+$5.00 netos + comisión Stripe</strong> como{" "}
+              <code>preciosweb</code> y los guarda en tu base de datos.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={syncingBd || !bdHasMore}
+            onClick={handleSyncBulkDepotBatch}
+            className="px-5 py-3 bg-[#6B2D38] hover:bg-[#522029] text-white text-xs font-semibold uppercase tracking-wider rounded-sm inline-flex items-center gap-2 cursor-pointer shrink-0 disabled:opacity-50"
+          >
+            {syncingBd ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Importando lote #{bdPage}...
+              </>
+            ) : !bdHasMore ? (
+              "Catálogo completo importado"
+            ) : (
+              <>
+                <UploadCloud className="w-4 h-4" />
+                Cargar lote #{bdPage} (50 perfumes)
+              </>
+            )}
+          </button>
+        </div>
+
+        {bdStatusMsg && (
+          <div className="p-3 bg-[#1F4E3D]/10 border border-[#1F4E3D]/30 rounded-sm text-xs text-[#1F4E3D] font-medium flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            {bdStatusMsg}
+          </div>
+        )}
+      </section>
+
+      {/* Sección: Gestión de Precios Web (preciosweb) */}
+      <section className="bg-white border border-[#E6E3DC] rounded-sm p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E3DC] pb-4">
+          <div className="flex items-center gap-2.5">
+            <DollarSign className="w-5 h-5 text-[#6B2D38]" />
+            <div>
+              <h2 className="font-serif text-2xl font-semibold text-zinc-900">
+                Precios Web (preciosweb)
+              </h2>
+              <p className="text-xs text-zinc-500">
+                Configura el precio exclusivo de Arabic Perfums sin alterar el
+                precio de tu página de envíos (`envios-aaf94`).
+              </p>
+            </div>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-2.5" />
+            <input
+              type="text"
+              value={precioFilter}
+              onChange={(e) => setPrecioFilter(e.target.value)}
+              placeholder="Buscar perfume, marca o SKU..."
+              className="w-full h-9 pl-9 pr-3 text-xs bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm focus:outline-none focus:border-[#6B2D38]"
+            />
+          </div>
+        </div>
+
+        <div className="divide-y divide-[#E6E3DC] max-h-96 overflow-y-auto pr-1">
+          {precioItems
+            .filter((it) => {
+              const q = precioFilter.trim().toLowerCase();
+              if (!q) return true;
+              return `${it.brand} ${it.name} ${it.sku}`.toLowerCase().includes(q);
+            })
+            .slice(0, 40)
+            .map((it) => (
+              <div
+                key={it.id}
+                className="py-3 space-y-2.5"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[11px] font-bold uppercase tracking-wider text-[#8C6D46]">
+                      {it.brand} · SKU: {it.sku}
+                      {it.customPrecioWeb !== null ? (
+                        <span className="ml-2 px-1.5 py-0.5 bg-[#1F4E3D]/10 text-[#1F4E3D] rounded-xs">
+                          Publicado (${it.customPrecioWeb.toFixed(2)})
+                        </span>
+                      ) : (
+                        <span className="ml-2 px-1.5 py-0.5 bg-amber-100 text-amber-900 rounded-xs">
+                          Oculto (sin Precio Web)
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-sm font-medium text-zinc-900 truncate">
+                      {it.name}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      disabled={searchingFnId === it.id}
+                      onClick={() => handleSearchFragranceNet(it)}
+                      className="px-3 h-9 bg-[#F7F5F0] hover:bg-zinc-200 border border-[#E6E3DC] text-zinc-900 text-xs font-semibold rounded-sm inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {searchingFnId === it.id ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="w-3.5 h-3.5 text-[#6B2D38]" />
+                      )}
+                      Buscar precio IA
+                    </button>
+
+                    <span className="text-xs text-zinc-500">$</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="1"
+                      placeholder="Precio FN"
+                      value={precioDrafts[it.id] || ""}
+                      onChange={(e) =>
+                        setPrecioDrafts((prev) => ({
+                          ...prev,
+                          [it.id]: e.target.value,
+                        }))
+                      }
+                      className="w-24 h-9 px-2.5 text-sm font-semibold bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm focus:outline-none focus:border-[#6B2D38]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const base = parseFloat(precioDrafts[it.id] || "0");
+                        if (base > 0) {
+                          const withFee =
+                            Math.round(((base + 5 + 0.3) / (1 - 0.029)) * 100) /
+                            100;
+                          setPrecioDrafts((prev) => ({
+                            ...prev,
+                            [it.id]: withFee.toFixed(2),
+                          }));
+                        }
+                      }}
+                      title="Sumar +$5.00 netos y comisión Stripe (2.9% + $0.30) al monto escrito"
+                      className="px-2.5 h-9 bg-white hover:bg-[#F7F5F0] border border-[#E6E3DC] text-zinc-800 text-[11px] font-semibold rounded-sm cursor-pointer"
+                    >
+                      +$5+Stripe
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingPrecioId === it.id}
+                      onClick={() => handleSavePrecioWeb(it.id, false)}
+                      className="px-3.5 h-9 bg-[#6B2D38] hover:bg-[#522029] text-white text-xs font-semibold rounded-sm cursor-pointer disabled:opacity-50"
+                    >
+                      {savingPrecioId === it.id ? "..." : "Guardar"}
+                    </button>
+                    {it.customPrecioWeb !== null && (
+                      <button
+                        type="button"
+                        disabled={savingPrecioId === it.id}
+                        onClick={() => handleSavePrecioWeb(it.id, true)}
+                        title="Volver al cálculo automático"
+                        className="px-2.5 h-9 bg-[#F7F5F0] hover:bg-zinc-200 border border-[#E6E3DC] text-zinc-700 text-xs font-semibold rounded-sm cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {fnResults[it.id] && (
+                  <div className="bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm p-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-zinc-700">
+                        Precios de mercado encontrados (EE. UU.):
+                      </span>
+                      <a
+                        href={
+                          fnResults[it.id].url ||
+                          fnResults[it.id].directSearchUrl
+                        }
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#6B2D38] underline font-semibold shrink-0"
+                      >
+                        Ver también en FragranceNet →
+                      </a>
+                    </div>
+                    {fnResults[it.id].results.length === 0 ? (
+                      <p className="text-zinc-500">
+                        Sin coincidencias exactas en tiendas. Ábrelo en
+                        FragranceNet con el enlace de arriba.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap gap-2">
+                        {fnResults[it.id].results.map((r, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() =>
+                              setPrecioDrafts((prev) => ({
+                                ...prev,
+                                [it.id]: r.suggestedWebPrice.toFixed(2),
+                              }))
+                            }
+                            className="px-2.5 py-1.5 bg-white border border-[#E6E3DC] hover:border-[#6B2D38] rounded-sm cursor-pointer text-left text-zinc-800"
+                            title={r.title || ""}
+                          >
+                            <span className="font-semibold text-[#8C6D46]">
+                              {r.store || "Tienda"}
+                            </span>
+                            {r.title ? (
+                              <span className="text-zinc-500 mx-1">
+                                · {r.title.slice(0, 32)}...
+                              </span>
+                            ) : null}
+                            <span className="ml-1">
+                              ${r.fragrancenetPrice.toFixed(2)} →{" "}
+                            </span>
+                            <strong className="text-[#6B2D38]">
+                              Aplicar ${r.suggestedWebPrice.toFixed(2)}
+                            </strong>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+        </div>
       </section>
 
       {/* Pricing Rules */}

@@ -25,6 +25,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [userEmail, setUserEmail] = useState<{ email: string; name: string } | null>(null);
 
   useEffect(() => {
     try {
@@ -35,6 +36,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated && d.profile?.email) {
+          setUserEmail({
+            email: d.profile.email,
+            name: d.profile.displayName || "",
+          });
+        }
+      })
+      .catch(() => {});
     setHydrated(true);
   }, []);
 
@@ -45,7 +57,30 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Ignore storage errors
     }
-  }, [items, hydrated]);
+
+    if (!userEmail?.email) return;
+    const timer = setTimeout(() => {
+      const sub = items.reduce((s, i) => s + i.price * i.quantity, 0);
+      fetch("/api/cart/abandoned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: userEmail.email,
+          customerName: userEmail.name,
+          items: items.map((i) => ({
+            brand: i.brand,
+            name: i.name,
+            sizeMl: i.sizeMl,
+            quantity: i.quantity,
+            price: i.price,
+          })),
+          subtotal: sub,
+        }),
+      }).catch(() => {});
+    }, 2000);
+
+    return () => clearTimeout(timer);
+  }, [items, hydrated, userEmail]);
 
   const openCart = () => setIsOpen(true);
   const closeCart = () => setIsOpen(false);

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { PERFUMES } from "@/data/perfumes";
 import { getCatalogProducts } from "@/lib/catalog";
 import { getStripeClient } from "@/lib/stripe";
 import { getShippingHandlingFeeUsd } from "@/lib/shippo";
@@ -39,20 +40,32 @@ export async function POST(req: NextRequest) {
     }
 
     const { products } = await getCatalogProducts();
+    const allKnownProducts = [...products, ...PERFUMES];
 
     // Validación estricta de precios en servidor
-    const verifiedItems = items.map((item) => {
-      const product = products.find((p) => p.id === item.productId);
+    const verifiedItems: Array<{
+      product: (typeof allKnownProducts)[number];
+      variant: (typeof allKnownProducts)[number]["variants"][number];
+      quantity: number;
+    }> = [];
+
+    for (const item of items) {
+      const product = allKnownProducts.find((p) => p.id === item.productId);
       const variant = product?.variants.find((v) => v.id === item.variantId);
       if (!product || !variant) {
-        throw new Error(`Producto inválido: ${item.productId}`);
+        return NextResponse.json(
+          {
+            error: `El producto "${item.productId}" ya no está disponible. Vacía tu carrito y vuelve a agregarlo.`,
+          },
+          { status: 400 }
+        );
       }
-      return {
+      verifiedItems.push({
         product,
         variant,
         quantity: Math.max(1, Math.min(20, item.quantity)),
-      };
-    });
+      });
+    }
 
     const subtotal = verifiedItems.reduce(
       (sum, entry) => sum + entry.variant.price * entry.quantity,
@@ -161,6 +174,7 @@ export async function POST(req: NextRequest) {
 
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
+        payment_method_types: ["card"],
         customer_email: address.email,
         line_items: lineItems,
         metadata: {

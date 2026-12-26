@@ -1,6 +1,8 @@
 import { PERFUMES } from "@/data/perfumes";
 import { isB2Configured, listMediaFromB2 } from "@/lib/b2";
+import { getBulkDepotCatalogFromB2 } from "@/lib/bulkdepotCatalog";
 import { calculateSellingPrice, slugify } from "@/lib/importer";
+import { getPreciosWebMap } from "@/lib/preciosWeb";
 import {
   FragranceCategory,
   FragranceConcentration,
@@ -162,16 +164,18 @@ export interface MissingPhotoProduct {
 
 function mapFirestoreDocToProduct(
   doc: FirestoreDoc,
-  b2PhotoMap?: Map<string, string>
+  b2PhotoMap?: Map<string, string>,
+  preciosWebMap?: Record<string, number>
 ): {
   product: Product | null;
+  missingPrecioWeb: Product | null;
   missingPhoto: MissingPhotoProduct | null;
 } {
   const f = doc.fields;
-  if (!f) return { product: null, missingPhoto: null };
+  if (!f) return { product: null, missingPrecioWeb: null, missingPhoto: null };
 
   if (f.isActive?.booleanValue === false) {
-    return { product: null, missingPhoto: null };
+    return { product: null, missingPrecioWeb: null, missingPhoto: null };
   }
 
   const name = str(f.name);
@@ -179,7 +183,9 @@ function mapFirestoreDocToProduct(
   const brand = brandRaw.toUpperCase();
   const costPrice = num(f.price) || num(f.cost);
 
-  if (!name || costPrice <= 0) return { product: null, missingPhoto: null };
+  if (!name || costPrice <= 0) {
+    return { product: null, missingPrecioWeb: null, missingPhoto: null };
+  }
 
   const docId = doc.name.split("/").pop() || slugify(`${brand}-${name}`);
   const sku = str(f.sku) || str(f.barcode) || docId.slice(0, 10).toUpperCase();
@@ -195,6 +201,7 @@ function mapFirestoreDocToProduct(
   if (!hasValidUrl) {
     return {
       product: null,
+      missingPrecioWeb: null,
       missingPhoto: {
         id: docId,
         brand,
@@ -207,17 +214,23 @@ function mapFirestoreDocToProduct(
 
   const slug = `${slugify(`${brand}-${name}`)}-${docId.slice(0, 6).toLowerCase()}`;
 
-  // Regla de negocio: +$5.00 USD netos + comisión Stripe (2.9% + $0.30)
+  // Regla de negocio: solo se publican los que tienen preciosweb configurado
   const pricing = calculateSellingPrice(costPrice, {
     profitMarginUsd: 5.0,
     includeStripeFee: true,
   });
+  const customPrecioWeb =
+    preciosWebMap?.[docId] || num(f.preciosweb) || 0;
+  const hasPrecioWeb = customPrecioWeb > 0;
+  const finalSellingPrice = hasPrecioWeb
+    ? customPrecioWeb
+    : pricing.sellingPrice;
 
   const rawOriginal = num(f.originalPrice);
   const retailPrice =
-    rawOriginal > pricing.sellingPrice
+    rawOriginal > finalSellingPrice
       ? Math.round((rawOriginal + 10) * 100) / 100
-      : Math.round(pricing.sellingPrice * 1.32 * 100) / 100;
+      : Math.round(finalSellingPrice * 1.32 * 100) / 100;
 
   const sizeMl = inferSizeMl(name);
   const barcode = str(f.barcode) || undefined;
@@ -234,47 +247,58 @@ function mapFirestoreDocToProduct(
 
   const isArabic = ARABIC_BRANDS.has(brand);
 
+  const builtProduct: Product = {
+    id: docId,
+    slug,
+    brand,
+    name,
+    subtitle: salesPitch || accords.slice(0, 3).join(", ") || `${brandRaw} Original`,
+    category: inferCategory(brand, name, family),
+    concentration: normalizeConcentration(str(f.concentration)),
+    gender: normalizeGender(str(f.gender), name),
+    rating: 4.8,
+    reviewCount: 42 + (docId.charCodeAt(0) % 120),
+    image: imageUrl,
+    badge: str(f.dupeBrand) ? `Estilo ${str(f.dupeBrand)}` : isArabic ? "Árabe" : undefined,
+    isBestSeller: isArabic || finalSellingPrice < 85,
+    description:
+      cleanDesc ||
+      salesPitch ||
+      `${brandRaw} ${name} en presentación sellada de origen.`,
+    notes: {
+      top: top.length ? top : accords.slice(0, 2).length ? accords.slice(0, 2) : ["Cítricos", "Especias"],
+      heart: heart.length ? heart : accords.slice(2, 4).length ? accords.slice(2, 4) : ["Notas Florales", "Ámbar"],
+      base: base.length ? base : accords.slice(4, 6).length ? accords.slice(4, 6) : ["Maderas", "Almizcle"],
+    },
+    longevity: str(f.longevity) || "8 – 10 horas",
+    sillage: "Moderada a Intensa",
+    origin: isArabic ? "Emiratos Árabes Unidos" : "Importado Original",
+    variants: [
+      {
+        id: `${docId}-${sizeMl}`,
+        sizeMl,
+        sku,
+        barcode,
+        price: finalSellingPrice,
+        retailPrice,
+        weightOz: sizeMl >= 150 ? 22 : sizeMl >= 100 ? 15 : 11,
+        stock: 20,
+      },
+    ],
+  };
+
+  if (!hasPrecioWeb) {
+    return {
+      product: null,
+      missingPrecioWeb: builtProduct,
+      missingPhoto: null,
+    };
+  }
+
   return {
     missingPhoto: null,
-    product: {
-      id: docId,
-      slug,
-      brand,
-      name,
-      subtitle: salesPitch || accords.slice(0, 3).join(", ") || `${brandRaw} Original`,
-      category: inferCategory(brand, name, family),
-      concentration: normalizeConcentration(str(f.concentration)),
-      gender: normalizeGender(str(f.gender), name),
-      rating: 4.8,
-      reviewCount: 42 + (docId.charCodeAt(0) % 120),
-      image: imageUrl,
-      badge: str(f.dupeBrand) ? `Estilo ${str(f.dupeBrand)}` : isArabic ? "Árabe" : undefined,
-      isBestSeller: isArabic || pricing.sellingPrice < 85,
-      description:
-        cleanDesc ||
-        salesPitch ||
-        `${brandRaw} ${name} en presentación sellada de origen.`,
-      notes: {
-        top: top.length ? top : accords.slice(0, 2).length ? accords.slice(0, 2) : ["Cítricos", "Especias"],
-        heart: heart.length ? heart : accords.slice(2, 4).length ? accords.slice(2, 4) : ["Notas Florales", "Ámbar"],
-        base: base.length ? base : accords.slice(4, 6).length ? accords.slice(4, 6) : ["Maderas", "Almizcle"],
-      },
-      longevity: str(f.longevity) || "8 – 10 horas",
-      sillage: "Moderada a Intensa",
-      origin: isArabic ? "Emiratos Árabes Unidos" : "Importado Original",
-      variants: [
-        {
-          id: `${docId}-${sizeMl}`,
-          sizeMl,
-          sku,
-          barcode,
-          price: pricing.sellingPrice,
-          retailPrice,
-          weightOz: sizeMl >= 150 ? 22 : sizeMl >= 100 ? 15 : 11,
-          stock: 20,
-        },
-      ],
-    },
+    missingPrecioWeb: null,
+    product: builtProduct,
   };
 }
 
@@ -282,6 +306,7 @@ export async function getCatalogAndMissingPhotos(options?: {
   bypassCache?: boolean;
 }): Promise<{
   products: Product[];
+  missingPrecioWeb: Product[];
   missingPhotos: MissingPhotoProduct[];
   source: "firestore" | "local";
 }> {
@@ -289,7 +314,12 @@ export async function getCatalogAndMissingPhotos(options?: {
   const apiKey = process.env.FIREBASE_WEB_API_KEY;
 
   if (!projectId || !apiKey || projectId.includes("reemplaza")) {
-    return { products: PERFUMES, missingPhotos: [], source: "local" };
+    return {
+      products: PERFUMES,
+      missingPrecioWeb: [],
+      missingPhotos: [],
+      source: "local",
+    };
   }
 
   try {
@@ -320,11 +350,19 @@ export async function getCatalogAndMissingPhotos(options?: {
       pageToken = data.nextPageToken;
     }
 
-    // Cargar fotos guardadas en Backblaze B2 (images/perfumes/<productId>...)
+    // Cargar fotos, preciosweb y catálogo BulkDepotUSA guardados en Backblaze B2
     const b2PhotoMap = new Map<string, string>();
+    let preciosWebMap: Record<string, number> = {};
+    let bulkDepotProducts: Product[] = [];
     if (isB2Configured()) {
       try {
-        const b2Files = await listMediaFromB2("images/perfumes/");
+        const [b2Files, pwMap, bdProds] = await Promise.all([
+          listMediaFromB2("images/perfumes/"),
+          getPreciosWebMap(),
+          getBulkDepotCatalogFromB2(),
+        ]);
+        preciosWebMap = pwMap;
+        bulkDepotProducts = bdProds;
         for (const file of b2Files) {
           const filename = file.key.split("/").pop() || "";
           const base = filename.split(".")[0];
@@ -339,22 +377,49 @@ export async function getCatalogAndMissingPhotos(options?: {
     }
 
     const products: Product[] = [];
+    const missingPrecioWeb: Product[] = [];
     const missingPhotos: MissingPhotoProduct[] = [];
+    const seenIds = new Set<string>();
 
     for (const doc of allDocs) {
-      const mapped = mapFirestoreDocToProduct(doc, b2PhotoMap);
-      if (mapped.product) products.push(mapped.product);
-      if (mapped.missingPhoto) missingPhotos.push(mapped.missingPhoto);
+      const mapped = mapFirestoreDocToProduct(doc, b2PhotoMap, preciosWebMap);
+      if (mapped.product) {
+        products.push(mapped.product);
+        seenIds.add(mapped.product.id);
+      }
+      if (mapped.missingPrecioWeb) {
+        missingPrecioWeb.push(mapped.missingPrecioWeb);
+        seenIds.add(mapped.missingPrecioWeb.id);
+      }
+      if (mapped.missingPhoto) {
+        missingPhotos.push(mapped.missingPhoto);
+        seenIds.add(mapped.missingPhoto.id);
+      }
     }
 
-    if (products.length > 0 || missingPhotos.length > 0) {
-      return { products, missingPhotos, source: "firestore" };
+    for (const bdProd of bulkDepotProducts) {
+      if (seenIds.has(bdProd.id)) continue;
+      const customPrice = preciosWebMap[bdProd.id];
+      if (customPrice && customPrice > 0 && bdProd.variants[0]) {
+        bdProd.variants[0].price = customPrice;
+      }
+      products.push(bdProd);
+      seenIds.add(bdProd.id);
+    }
+
+    if (allDocs.length > 0 || bulkDepotProducts.length > 0) {
+      return { products, missingPrecioWeb, missingPhotos, source: "firestore" };
     }
   } catch (err) {
     console.error("Firestore live catalog fetch error:", err);
   }
 
-  return { products: PERFUMES, missingPhotos: [], source: "local" };
+  return {
+    products: PERFUMES,
+    missingPrecioWeb: [],
+    missingPhotos: [],
+    source: "local",
+  };
 }
 
 export async function getCatalogProducts(): Promise<{

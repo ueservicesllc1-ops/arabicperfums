@@ -56,6 +56,32 @@ export default function CheckoutPage() {
   const [userPoints, setUserPoints] = useState(0);
   const [redeemPoints, setRedeemPoints] = useState(false);
 
+  // Programar recordatorio de carrito abandonado (1 hora) cuando el cliente ingresa su correo en checkout
+  useEffect(() => {
+    if (!address.email || !address.email.includes("@") || items.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      fetch("/api/cart/abandoned", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: address.email,
+          customerName: address.name,
+          items: items.map((i) => ({
+            brand: i.brand,
+            name: i.name,
+            sizeMl: i.sizeMl,
+            quantity: i.quantity,
+            price: i.price,
+          })),
+          subtotal,
+        }),
+      }).catch(() => {});
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [address.email, address.name, items, subtotal]);
+
   useEffect(() => {
     fetch("/api/auth/me")
       .then((r) => r.json())
