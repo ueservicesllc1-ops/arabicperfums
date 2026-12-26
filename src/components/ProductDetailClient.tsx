@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Star, ShieldCheck, Truck, ShoppingBag, Check } from "lucide-react";
 import { Product } from "@/types/store";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { trackMetaEvent } from "@/lib/metaPixel";
 
 export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -14,6 +15,19 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const { t } = useLanguage();
 
   const variant = product.variants[selectedIdx] || product.variants[0];
+  const trackedProductRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (trackedProductRef.current === product.id) return;
+    trackedProductRef.current = product.id;
+    trackMetaEvent("ViewContent", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      value: variant.price,
+      currency: "USD",
+    });
+  }, [product.id, product.name, variant.price]);
   const discount = Math.round(
     ((variant.retailPrice - variant.price) / variant.retailPrice) * 100
   );

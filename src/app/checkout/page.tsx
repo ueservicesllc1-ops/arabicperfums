@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Lock,
@@ -13,11 +13,26 @@ import {
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { useLanguage } from "@/context/LanguageContext";
+import { trackMetaEvent } from "@/lib/metaPixel";
 import { ShippingAddress, ShippingRate } from "@/types/store";
 
 export default function CheckoutPage() {
   const { t } = useLanguage();
   const { items, subtotal, totalWeightOz } = useCart();
+  const checkoutTrackedRef = useRef(false);
+
+  useEffect(() => {
+    if (checkoutTrackedRef.current || items.length === 0) return;
+    checkoutTrackedRef.current = true;
+    const totalQty = items.reduce((s, i) => s + i.quantity, 0);
+    trackMetaEvent("InitiateCheckout", {
+      content_ids: items.map((i) => i.productId),
+      content_type: "product",
+      num_items: totalQty,
+      value: Math.round(subtotal * 100) / 100,
+      currency: "USD",
+    });
+  }, [items, subtotal]);
 
   const [address, setAddress] = useState<ShippingAddress>({
     name: "",

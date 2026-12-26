@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, PackageSearch, ArrowRight } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { trackMetaEvent } from "@/lib/metaPixel";
 
 function SuccessContent() {
   const searchParams = useSearchParams();
@@ -33,6 +34,38 @@ function SuccessContent() {
           city,
         }),
       }).catch(() => {});
+
+      const storageKey = `ap_meta_purchased_${sessionId}`;
+      let alreadyTracked = false;
+      try {
+        alreadyTracked = localStorage.getItem(storageKey) === "1";
+      } catch {
+        // ignore
+      }
+
+      if (!alreadyTracked && !sessionId.startsWith("demo_")) {
+        fetch(`/api/orders/verify-payment?session_id=${encodeURIComponent(sessionId)}`)
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.paid && Number(data.value) > 0) {
+              trackMetaEvent(
+                "Purchase",
+                {
+                  value: Number(data.value),
+                  currency: data.currency || "USD",
+                  content_type: "product",
+                },
+                { eventID: sessionId }
+              );
+              try {
+                localStorage.setItem(storageKey, "1");
+              } catch {
+                // ignore
+              }
+            }
+          })
+          .catch(() => {});
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

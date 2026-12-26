@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState } from "react";
 import { CartItem, Product, ProductVariant } from "@/types/store";
+import { trackMetaEvent } from "@/lib/metaPixel";
 
 interface CartContextValue {
   items: CartItem[];
@@ -90,6 +91,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     variant: ProductVariant,
     quantity = 1
   ) => {
+    trackMetaEvent("AddToCart", {
+      content_ids: [product.id],
+      content_name: product.name,
+      content_type: "product",
+      value: Math.round(variant.price * quantity * 100) / 100,
+      currency: "USD",
+    });
     setItems((prev) => {
       const existing = prev.find((i) => i.variantId === variant.id);
       if (existing) {
