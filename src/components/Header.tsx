@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Truck,
   PackageSearch,
+  User,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
@@ -117,6 +118,14 @@ export function Header() {
           >
             <PackageSearch className="w-4 h-4" />
             <span className="hidden sm:inline">Rastrear Envío</span>
+          </Link>
+
+          <Link
+            href="/cuenta"
+            className="inline-flex items-center gap-1.5 text-zinc-700 hover:text-[#6B2D38] font-medium transition-colors text-xs sm:text-sm"
+          >
+            <User className="w-4 h-4" />
+            <span className="hidden sm:inline">Mi Cuenta</span>
           </Link>
 
           <Link

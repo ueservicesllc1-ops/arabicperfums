@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
 import { purchaseShippoLabel } from "@/lib/shippo";
-import { saveOrderToFirestore } from "@/lib/firestore";
+import { getFirestoreDb, saveOrderToFirestore } from "@/lib/firestore";
+import { FieldValue } from "firebase-admin/firestore";
 
 export async function POST(req: NextRequest) {
   const stripe = getStripeClient();
@@ -52,6 +53,25 @@ export async function POST(req: NextRequest) {
         shippingCity: session.metadata?.shippingCity,
         createdAt: new Date().toISOString(),
       });
+
+      const userId = session.metadata?.userId;
+      const pointsEarned = Number(session.metadata?.pointsEarned || 0);
+      const pointsRedeemed = Number(session.metadata?.pointsRedeemed || 0);
+      const db = getFirestoreDb();
+      if (db && userId) {
+        const netDelta = pointsEarned - pointsRedeemed;
+        await db
+          .collection("users")
+          .doc(userId)
+          .set(
+            {
+              points: FieldValue.increment(netDelta),
+              ordersCount: FieldValue.increment(1),
+              totalSpent: FieldValue.increment((session.amount_total || 0) / 100),
+            },
+            { merge: true }
+          );
+      }
     }
 
     return NextResponse.json({ received: true });

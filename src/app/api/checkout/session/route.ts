@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCatalogProducts } from "@/lib/catalog";
 import { getStripeClient } from "@/lib/stripe";
 import { getShippingHandlingFeeUsd } from "@/lib/shippo";
+import {
+  getOrCreateUserProfile,
+  getUserSessionFromCookie,
+} from "@/lib/firebaseAuth";
 import { ShippingAddress, ShippingRate } from "@/types/store";
 
 interface CheckoutItemInput {
@@ -17,6 +21,7 @@ export async function POST(req: NextRequest) {
     const address = body.address as ShippingAddress;
     const selectedRate = body.selectedRate as ShippingRate | null;
     const packageProtection = Boolean(body.packageProtection);
+    const requestedPoints = Math.max(0, Number(body.redeemPoints || 0));
     const promoCode = (body.promoCode as string | undefined)?.trim().toUpperCase();
 
     if (!items.length) {
@@ -55,7 +60,25 @@ export async function POST(req: NextRequest) {
     );
 
     const discountMultiplier = promoCode === "BIENVENIDO10" ? 0.9 : 1;
-    const discountedSubtotal = Math.round(subtotal * discountMultiplier * 100) / 100;
+    let discountedSubtotal = Math.round(subtotal * discountMultiplier * 100) / 100;
+
+    // Validar puntos Rewards del usuario autenticado en servidor
+    let pointsDiscountUsd = 0;
+    let pointsRedeemed = 0;
+    const sessionUser = await getUserSessionFromCookie();
+    if (sessionUser && requestedPoints >= 20) {
+      const profile = await getOrCreateUserProfile(sessionUser);
+      const usablePoints = Math.min(profile.points, requestedPoints);
+      const maxAllowedUsd = Math.floor(discountedSubtotal * 0.5);
+      pointsDiscountUsd = Math.min(maxAllowedUsd, Math.floor(usablePoints / 20));
+      pointsRedeemed = pointsDiscountUsd * 20;
+      discountedSubtotal = Math.max(
+        0,
+        Math.round((discountedSubtotal - pointsDiscountUsd) * 100) / 100
+      );
+    }
+
+    const pointsEarned = Math.floor(discountedSubtotal);
 
     // Envío estándar gratuito desde $99 USD (si elige la opción económica/estándar)
     const rawShipping = selectedRate ? selectedRate.amount : 9.9;
@@ -76,6 +99,8 @@ export async function POST(req: NextRequest) {
     const stripe = getStripeClient();
 
     if (stripe) {
+      const effectiveRatio =
+        subtotal > 0 ? discountedSubtotal / subtotal : 1;
       const lineItems = verifiedItems.map(({ product, variant, quantity }) => ({
         price_data: {
           currency: "usd",
@@ -83,7 +108,7 @@ export async function POST(req: NextRequest) {
             name: `${product.brand} — ${product.name} (${variant.sizeMl} ml)`,
             description: `${product.concentration} · SKU: ${variant.sku}`,
           },
-          unit_amount: Math.round(variant.price * discountMultiplier * 100),
+          unit_amount: Math.max(50, Math.round(variant.price * effectiveRatio * 100)),
         },
         quantity,
       }));
@@ -145,6 +170,9 @@ export async function POST(req: NextRequest) {
           customerName: address.name,
           shippingCity: `${address.city}, ${address.state} ${address.zip}`,
           promoCode: promoCode || "",
+          userId: sessionUser?.uid || "",
+          pointsRedeemed: String(pointsRedeemed),
+          pointsEarned: String(pointsEarned),
         },
         success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${siteUrl}/checkout?cancelled=1`,

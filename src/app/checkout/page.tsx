@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Lock,
@@ -9,6 +9,7 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
+  Award,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 import { ShippingAddress, ShippingRate } from "@/types/store";
@@ -52,12 +53,47 @@ export default function CheckoutPage() {
   const [promoMessage, setPromoMessage] = useState("");
   const [packageProtection, setPackageProtection] = useState(true);
 
+  const [userPoints, setUserPoints] = useState(0);
+  const [redeemPoints, setRedeemPoints] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/me")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.authenticated && data.profile) {
+          setUserPoints(data.profile.points || 0);
+          const sa = data.profile.savedAddress || {};
+          setAddress((prev) => ({
+            ...prev,
+            name: prev.name || data.profile.displayName || "",
+            email: prev.email || data.profile.email || "",
+            phone: prev.phone || sa.phone || "",
+            street1: prev.street1 || sa.street1 || "",
+            street2: prev.street2 || sa.street2 || "",
+            city: prev.city || sa.city || "",
+            state: prev.state || sa.state || "",
+            zip: prev.zip || sa.zip || "",
+            country: sa.country || prev.country || "US",
+          }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
   const discountAmount =
     appliedPromo === "BIENVENIDO10" ? Math.round(subtotal * 0.1 * 100) / 100 : 0;
-  const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+  const maxPointsDiscount = Math.min(
+    Math.floor((subtotal - discountAmount) * 0.5),
+    Math.floor(userPoints / 20)
+  );
+  const pointsDiscount = redeemPoints ? maxPointsDiscount : 0;
+  const discountedSubtotal = Math.max(
+    0,
+    subtotal - discountAmount - pointsDiscount
+  );
 
   const qualifiesFreeStandard =
     discountedSubtotal >= 99 && selectedRate && selectedRate.amount <= 15;
@@ -166,6 +202,7 @@ export default function CheckoutPage() {
           address,
           selectedRate,
           packageProtection: eligibleForProtectionAddon && packageProtection,
+          redeemPoints: redeemPoints ? pointsDiscount * 20 : 0,
           promoCode: appliedPromo,
         }),
       });
@@ -637,6 +674,32 @@ export default function CheckoutPage() {
               </div>
             )}
 
+            {/* Canjear Puntos Rewards */}
+            {userPoints >= 20 && maxPointsDiscount >= 1 && (
+              <label className="flex items-start gap-3 p-3.5 bg-white border border-[#E6E3DC] rounded-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={redeemPoints}
+                  onChange={(e) => setRedeemPoints(e.target.checked)}
+                  className="mt-0.5 accent-[#6B2D38]"
+                />
+                <div className="text-xs flex-1">
+                  <div className="flex items-center justify-between font-semibold text-zinc-900">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Award className="w-3.5 h-3.5 text-[#8C6D46]" />
+                      Canjear {pointsDiscount * 20} puntos Rewards
+                    </span>
+                    <span className="text-[#1F4E3D]">
+                      -${pointsDiscount.toFixed(2)} USD
+                    </span>
+                  </div>
+                  <p className="text-zinc-500 mt-0.5">
+                    Tienes {userPoints} puntos disponibles.
+                  </p>
+                </div>
+              </label>
+            )}
+
             {/* Totals */}
             <div className="border-t border-[#E6E3DC] pt-4 space-y-2 text-sm">
               <div className="flex justify-between text-zinc-600">
@@ -647,6 +710,12 @@ export default function CheckoutPage() {
                 <div className="flex justify-between text-[#1F4E3D] font-medium">
                   <span>Descuento ({appliedPromo})</span>
                   <span>-${discountAmount.toFixed(2)} USD</span>
+                </div>
+              )}
+              {pointsDiscount > 0 && (
+                <div className="flex justify-between text-[#1F4E3D] font-medium">
+                  <span>Puntos Rewards canjeados</span>
+                  <span>-${pointsDiscount.toFixed(2)} USD</span>
                 </div>
               )}
               <div className="flex justify-between text-zinc-600">
