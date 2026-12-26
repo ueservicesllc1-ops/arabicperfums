@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" fill="none">
+  <rect width="800" height="600" fill="#F4F1EC"/>
+  <rect y="430" width="800" height="170" fill="#E8E3DA"/>
+  <rect x="70" y="405" width="660" height="34" rx="2" fill="#DDD6CA"/>
+  <rect x="70" y="439" width="660" height="12" fill="#CFC7B8"/>
+  <!-- Left bottle: Smoked Noir -->
+  <ellipse cx="220" cy="405" rx="68" ry="10" fill="#C7BEB0" opacity="0.7"/>
+  <rect x="172" y="195" width="96" height="206" rx="6" fill="#2A2B2E"/>
+  <rect x="180" y="205" width="80" height="186" rx="4" fill="url(#noirGrad)"/>
+  <rect x="184" y="208" width="12" height="180" rx="4" fill="#FFFFFF" opacity="0.12"/>
+  <rect x="200" y="142" width="40" height="53" rx="3" fill="#46484C"/>
+  <rect x="206" y="184" width="28" height="11" fill="#A69374"/>
+  <rect x="190" y="262" width="60" height="72" rx="2" fill="#FAF8F4"/>
+  <line x1="202" y1="286" x2="238" y2="286" stroke="#1E1E1E" stroke-width="2"/>
+  <line x1="208" y1="298" x2="232" y2="298" stroke="#8C6D46" stroke-width="1.5"/>
+  <!-- Center bottle: Amber Oud -->
+  <ellipse cx="400" cy="406" rx="88" ry="12" fill="#BFB5A4" opacity="0.8"/>
+  <rect x="332" y="160" width="136" height="242" rx="10" fill="#3D2212"/>
+  <rect x="342" y="172" width="116" height="218" rx="6" fill="url(#amberGrad)"/>
+  <rect x="348" y="178" width="16" height="206" rx="6" fill="#FFF2DC" opacity="0.18"/>
+  <rect x="372" y="92" width="56" height="68" rx="4" fill="#1C1A18"/>
+  <rect x="372" y="146" width="56" height="14" fill="#B5925B"/>
+  <rect x="358" y="238" width="84" height="92" rx="2" fill="#FAF8F4"/>
+  <rect x="364" y="244" width="72" height="80" stroke="#B5925B" stroke-width="1"/>
+  <line x1="376" y1="274" x2="424" y2="274" stroke="#1E1E1E" stroke-width="2.5"/>
+  <line x1="384" y1="289" x2="416" y2="289" stroke="#8C6D46" stroke-width="1.5"/>
+  <!-- Right bottle: Royal Crystal -->
+  <ellipse cx="578" cy="405" rx="66" ry="10" fill="#C7BEB0" opacity="0.7"/>
+  <rect x="528" y="218" width="100" height="183" rx="8" fill="#DFD5C5" stroke="#CBBFA9" stroke-width="1.5"/>
+  <rect x="536" y="236" width="84" height="155" rx="4" fill="url(#goldGrad)"/>
+  <rect x="542" y="226" width="10" height="162" rx="4" fill="#FFFFFF" opacity="0.35"/>
+  <rect x="556" y="168" width="44" height="50" rx="3" fill="#B8965E"/>
+  <rect x="562" y="206" width="32" height="12" fill="#8C6D46"/>
+  <rect x="548" y="280" width="60" height="62" rx="2" fill="#FFFFFF" opacity="0.92"/>
+  <line x1="560" y1="305" x2="596" y2="305" stroke="#1E1E1E" stroke-width="2"/>
+  <line x1="566" y1="316" x2="590" y2="316" stroke="#8C6D46" stroke-width="1.5"/>
+  <defs>
+    <linearGradient id="noirGrad" x1="180" y1="205" x2="260" y2="391" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3E4044"/>
+      <stop offset="1" stop-color="#191A1C"/>
+    </linearGradient>
+    <linearGradient id="amberGrad" x1="342" y1="172" x2="458" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9A531E"/>
+      <stop offset="0.5" stop-color="#6B3110"/>
+      <stop offset="1" stop-color="#331507"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="536" y1="236" x2="620" y2="391" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#EBD197"/>
+      <stop offset="1" stop-color="#C69749"/>
+    </linearGradient>
+  </defs>
+</svg>

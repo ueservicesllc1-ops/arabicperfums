@@ -1,0 +1,147 @@
+"use client";
+
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { CartItem, Product, ProductVariant } from "@/types/store";
+
+interface CartContextValue {
+  items: CartItem[];
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+  addItem: (product: Product, variant: ProductVariant, quantity?: number) => void;
+  removeItem: (variantId: string) => void;
+  updateQuantity: (variantId: string, quantity: number) => void;
+  clearCart: () => void;
+  totalItems: number;
+  subtotal: number;
+  totalSavings: number;
+  totalWeightOz: number;
+}
+
+const CartContext = createContext<CartContextValue | undefined>(undefined);
+const STORAGE_KEY = "maison_al_oud_cart_v1";
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [items, setItems] = useState<CartItem[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        setItems(JSON.parse(saved));
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [items, hydrated]);
+
+  const openCart = () => setIsOpen(true);
+  const closeCart = () => setIsOpen(false);
+
+  const addItem = (
+    product: Product,
+    variant: ProductVariant,
+    quantity = 1
+  ) => {
+    setItems((prev) => {
+      const existing = prev.find((i) => i.variantId === variant.id);
+      if (existing) {
+        return prev.map((i) =>
+          i.variantId === variant.id
+            ? { ...i, quantity: Math.min(20, i.quantity + quantity) }
+            : i
+        );
+      }
+      return [
+        ...prev,
+        {
+          productId: product.id,
+          variantId: variant.id,
+          slug: product.slug,
+          brand: product.brand,
+          name: product.name,
+          image: product.image,
+          sizeMl: variant.sizeMl,
+          sku: variant.sku,
+          price: variant.price,
+          retailPrice: variant.retailPrice,
+          weightOz: variant.weightOz,
+          quantity,
+        },
+      ];
+    });
+    setIsOpen(true);
+  };
+
+  const removeItem = (variantId: string) => {
+    setItems((prev) => prev.filter((i) => i.variantId !== variantId));
+  };
+
+  const updateQuantity = (variantId: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeItem(variantId);
+      return;
+    }
+    setItems((prev) =>
+      prev.map((i) =>
+        i.variantId === variantId
+          ? { ...i, quantity: Math.min(20, quantity) }
+          : i
+      )
+    );
+  };
+
+  const clearCart = () => setItems([]);
+
+  const totalItems = items.reduce((sum, i) => sum + i.quantity, 0);
+  const subtotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const totalSavings = items.reduce(
+    (sum, i) => sum + Math.max(0, i.retailPrice - i.price) * i.quantity,
+    0
+  );
+  const totalWeightOz = items.reduce(
+    (sum, i) => sum + i.weightOz * i.quantity,
+    0
+  );
+
+  return (
+    <CartContext.Provider
+      value={{
+        items,
+        isOpen,
+        openCart,
+        closeCart,
+        addItem,
+        removeItem,
+        updateQuantity,
+        clearCart,
+        totalItems,
+        subtotal,
+        totalSavings,
+        totalWeightOz,
+      }}
+    >
+      {children}
+    </CartContext.Provider>
+  );
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used within CartProvider");
+  }
+  return ctx;
+}

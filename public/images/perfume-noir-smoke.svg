@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 560" fill="none">
+  <rect width="500" height="560" fill="#FAF9F6"/>
+  <ellipse cx="250" cy="488" rx="108" ry="15" fill="#E3DDD3"/>
+  <rect x="168" y="170" width="164" height="312" rx="8" fill="#232528"/>
+  <rect x="180" y="182" width="140" height="284" rx="4" fill="url(#noirSmoke)"/>
+  <rect x="188" y="188" width="14" height="270" rx="4" fill="#FFFFFF" opacity="0.14"/>
+  <rect x="216" y="86" width="68" height="84" rx="3" fill="#474A50"/>
+  <rect x="224" y="156" width="52" height="14" fill="#A0A4AB"/>
+  <rect x="198" y="264" width="104" height="114" rx="2" fill="#F8F7F4"/>
+  <line x1="218" y1="308" x2="282" y2="308" stroke="#1A1A1A" stroke-width="2.5"/>
+  <line x1="228" y1="324" x2="272" y2="324" stroke="#6B7280" stroke-width="1.5"/>
+  <defs>
+    <linearGradient id="noirSmoke" x1="180" y1="182" x2="320" y2="466" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#404348"/>
+      <stop offset="1" stop-color="#141517"/>
+    </linearGradient>
+  </defs>
+</svg>

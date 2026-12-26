@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 560" fill="none">
+  <rect width="500" height="560" fill="#FAF9F6"/>
+  <ellipse cx="250" cy="488" rx="108" ry="15" fill="#E3DDD3"/>
+  <rect x="168" y="172" width="164" height="310" rx="12" fill="#173329"/>
+  <rect x="180" y="184" width="140" height="282" rx="6" fill="url(#emeraldAttar)"/>
+  <rect x="188" y="190" width="16" height="268" rx="6" fill="#E6F4EE" opacity="0.16"/>
+  <rect x="214" y="84" width="72" height="88" rx="4" fill="#A58958"/>
+  <rect x="220" y="158" width="60" height="14" fill="#7D6439"/>
+  <rect x="198" y="264" width="104" height="114" rx="2" fill="#FAF8F4"/>
+  <rect x="205" y="271" width="90" height="100" stroke="#A58958" stroke-width="1"/>
+  <line x1="218" y1="308" x2="282" y2="308" stroke="#182721" stroke-width="2.5"/>
+  <line x1="226" y1="324" x2="274" y2="324" stroke="#8C6D46" stroke-width="1.5"/>
+  <defs>
+    <linearGradient id="emeraldAttar" x1="180" y1="184" x2="320" y2="466" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#275B47"/>
+      <stop offset="1" stop-color="#0E241C"/>
+    </linearGradient>
+  </defs>
+</svg>

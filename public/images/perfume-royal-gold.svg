@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 560" fill="none">
+  <rect width="500" height="560" fill="#FAF9F6"/>
+  <ellipse cx="250" cy="488" rx="110" ry="15" fill="#E3DDD3"/>
+  <rect x="166" y="176" width="168" height="306" rx="10" fill="#E7DFD1" stroke="#CBBFA9" stroke-width="2"/>
+  <rect x="178" y="204" width="144" height="264" rx="6" fill="url(#royalGold)"/>
+  <rect x="186" y="186" width="16" height="278" rx="6" fill="#FFFFFF" opacity="0.45"/>
+  <rect x="214" y="92" width="72" height="84" rx="4" fill="url(#goldCap)"/>
+  <rect x="220" y="162" width="60" height="14" fill="#8C6D46"/>
+  <rect x="198" y="268" width="104" height="114" rx="2" fill="#FFFFFF" opacity="0.94"/>
+  <rect x="205" y="275" width="90" height="100" stroke="#C5A368" stroke-width="1"/>
+  <line x1="220" y1="312" x2="280" y2="312" stroke="#1E1E1E" stroke-width="2.5"/>
+  <line x1="228" y1="328" x2="272" y2="328" stroke="#8C6D46" stroke-width="1.5"/>
+  <defs>
+    <linearGradient id="royalGold" x1="178" y1="204" x2="322" y2="468" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F2DC9F"/>
+      <stop offset="0.55" stop-color="#D4A44E"/>
+      <stop offset="1" stop-color="#A87928"/>
+    </linearGradient>
+    <linearGradient id="goldCap" x1="214" y1="92" x2="286" y2="176" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#D9BA7D"/>
+      <stop offset="1" stop-color="#9A783F"/>
+    </linearGradient>
+  </defs>
+</svg>
