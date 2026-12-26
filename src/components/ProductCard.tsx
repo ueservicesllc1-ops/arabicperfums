@@ -5,11 +5,13 @@ import Link from "next/link";
 import { Star, ShoppingBag } from "lucide-react";
 import { Product } from "@/types/store";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function ProductCard({ product }: { product: Product }) {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [imgFailed, setImgFailed] = useState(false);
   const { addItem } = useCart();
+  const { t } = useLanguage();
 
   if (imgFailed) return null;
 
@@ -54,7 +56,7 @@ export function ProductCard({ product }: { product: Product }) {
 
         <div className="absolute inset-x-0 bottom-0 px-3 py-2 bg-gradient-to-t from-black/45 via-black/15 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <p className="text-[11px] font-medium text-white tracking-wide truncate">
-            Notas: {signatureNotes}
+            {t("Notas", "Notes")}: {signatureNotes}
           </p>
         </div>
       </Link>
@@ -130,7 +132,7 @@ export function ProductCard({ product }: { product: Product }) {
               )}
             </div>
             <p className="text-[11px] text-[#1F4E3D] font-semibold">
-              En stock · Envío 24h
+              {t("En stock · Envío 24h", "In stock · Ships 24h")}
             </p>
           </div>
 
@@ -140,7 +142,7 @@ export function ProductCard({ product }: { product: Product }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-[#6B2D38] hover:bg-[#522029] text-white text-xs font-semibold rounded-sm transition-colors cursor-pointer shadow-2xs"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
-            Agregar
+            {t("Agregar", "Add")}
           </button>
         </div>
       </div>

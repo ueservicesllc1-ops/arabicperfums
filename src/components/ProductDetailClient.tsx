@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import { Star, ShieldCheck, Truck, ShoppingBag, Check } from "lucide-react";
 import { Product } from "@/types/store";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function ProductDetailClient({ product }: { product: Product }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
   const [imgSrc, setImgSrc] = useState(product.image);
   const { addItem } = useCart();
+  const { t } = useLanguage();
 
   const variant = product.variants[selectedIdx] || product.variants[0];
   const discount = Math.round(
@@ -138,7 +140,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
             className="flex-1 h-12 px-6 bg-[#6B2D38] hover:bg-[#57232C] text-white text-sm font-semibold rounded-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
           >
             <ShoppingBag className="w-4 h-4" />
-            Agregar a la bolsa — ${(variant.price * qty).toFixed(2)}
+            {t("Agregar a la bolsa", "Add to Bag")} — $
+            {(variant.price * qty).toFixed(2)}
           </button>
         </div>
 
@@ -150,34 +153,40 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
           <div className="bg-[#FAF9F6] border border-[#E6E3DC] rounded-sm p-5 space-y-3">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-900">
-              Pirámide Olfativa
+              {t("Pirámide Olfativa", "Olfactory Pyramid")}
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
               <div>
                 <p className="font-semibold text-[#8C6D46] uppercase tracking-wider mb-1">
-                  Salida
+                  {t("Salida", "Top Notes")}
                 </p>
                 <p className="text-zinc-700">{product.notes.top.join(", ")}</p>
               </div>
               <div>
                 <p className="font-semibold text-[#8C6D46] uppercase tracking-wider mb-1">
-                  Corazón
+                  {t("Corazón", "Heart Notes")}
                 </p>
                 <p className="text-zinc-700">{product.notes.heart.join(", ")}</p>
               </div>
               <div>
                 <p className="font-semibold text-[#8C6D46] uppercase tracking-wider mb-1">
-                  Fondo
+                  {t("Fondo", "Base Notes")}
                 </p>
                 <p className="text-zinc-700">{product.notes.base.join(", ")}</p>
               </div>
             </div>
             <div className="pt-3 border-t border-[#E6E3DC] flex flex-wrap gap-6 text-xs text-zinc-600">
               <span>
-                <strong className="text-zinc-900">Duración:</strong> {product.longevity}
+                <strong className="text-zinc-900">
+                  {t("Duración:", "Longevity:")}
+                </strong>{" "}
+                {product.longevity}
               </span>
               <span>
-                <strong className="text-zinc-900">Estela:</strong> {product.sillage}
+                <strong className="text-zinc-900">
+                  {t("Estela:", "Sillage:")}
+                </strong>{" "}
+                {product.sillage}
               </span>
             </div>
           </div>

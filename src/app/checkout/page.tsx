@@ -12,9 +12,11 @@ import {
   Award,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { ShippingAddress, ShippingRate } from "@/types/store";
 
 export default function CheckoutPage() {
+  const { t } = useLanguage();
   const { items, subtotal, totalWeightOz } = useCart();
 
   const [address, setAddress] = useState<ShippingAddress>({
@@ -278,7 +280,7 @@ export default function CheckoutPage() {
       </Link>
 
       <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-zinc-900 mb-8">
-        Checkout &amp; Envío Asegurado
+        {t("Checkout & Envío Asegurado", "Checkout & Insured Shipping")}
       </h1>
 
       {errorMsg && (
@@ -297,7 +299,7 @@ export default function CheckoutPage() {
           >
             <div className="flex items-center justify-between border-b border-[#E6E3DC] pb-3">
               <h2 className="font-serif text-xl font-semibold text-zinc-900">
-                1. Dirección de Envío
+                {t("1. Dirección de Envío", "1. Shipping Address")}
               </h2>
               <span className="text-xs text-zinc-500">
                 Peso estimado: {(totalWeightOz + 4).toFixed(1)} oz
@@ -526,7 +528,7 @@ export default function CheckoutPage() {
               ) : (
                 <>
                   <Truck className="w-4 h-4" />
-                  Calcular tarifas de envío
+                  {t("Calcular tarifas de envío", "Calculate shipping rates")}
                 </>
               )}
             </button>
@@ -536,7 +538,7 @@ export default function CheckoutPage() {
           <div className="bg-white border border-[#E6E3DC] rounded-sm p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-[#E6E3DC] pb-3">
               <h2 className="font-serif text-xl font-semibold text-zinc-900">
-                2. Método de Envío
+                {t("2. Método de Envío", "2. Shipping Method")}
               </h2>
               {ratesMode && (
                 <span className="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-sm bg-[#FAF9F6] border border-[#E6E3DC] text-zinc-600">
@@ -611,7 +613,7 @@ export default function CheckoutPage() {
         <div className="lg:col-span-5">
           <div className="bg-[#FAF9F6] border border-[#E6E3DC] rounded-sm p-6 sticky top-28 space-y-5">
             <h2 className="font-serif text-xl font-semibold text-zinc-900 border-b border-[#E6E3DC] pb-3">
-              Resumen del Pedido
+              {t("Resumen del Pedido", "Order Summary")}
             </h2>
 
             <div className="divide-y divide-[#E6E3DC] max-h-72 overflow-y-auto pr-1">
@@ -784,7 +786,7 @@ export default function CheckoutPage() {
               ) : (
                 <>
                   <Lock className="w-4 h-4" />
-                  Pagar ${grandTotal.toFixed(2)} USD
+                  {t("Pagar", "Pay")} ${grandTotal.toFixed(2)} USD
                 </>
               )}
             </button>

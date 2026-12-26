@@ -6,12 +6,14 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { CATEGORIES, PERFUMES } from "@/data/perfumes";
 import { Product } from "@/types/store";
 import { ProductCard } from "@/components/ProductCard";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function CatalogBrowser({
   products = PERFUMES,
 }: {
   products?: Product[];
 }) {
+  const { t } = useLanguage();
   const urlParams = useSearchParams();
   const [searchQuery, setSearchQuery] = useState(urlParams.get("q") || "");
   const [selectedCategory, setSelectedCategory] = useState(
@@ -100,10 +102,10 @@ export function CatalogBrowser({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#E6E3DC]">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
-            Catálogo Curado
+            {t("Catálogo Curado", "Curated Catalog")}
           </p>
           <h2 className="font-serif text-3xl font-semibold text-zinc-900 mt-1">
-            Fragancias Originales
+            {t("Fragancias Originales", "Authentic Fragrances")}
           </h2>
         </div>
 
@@ -114,27 +116,35 @@ export function CatalogBrowser({
             className="lg:hidden inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold border border-[#E6E3DC] bg-[#FAF9F6] rounded-sm cursor-pointer"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
-            Filtros
+            {t("Filtros", "Filters")}
           </button>
 
           <span className="text-xs text-zinc-500">
-            Mostrando{" "}
+            {t("Mostrando", "Showing")}{" "}
             <strong className="text-zinc-900">
               {Math.min(visibleCount, filtered.length)}
             </strong>{" "}
-            de {filtered.length} referencias
+            {t("de", "of")} {filtered.length} {t("referencias", "items")}
           </span>
 
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            aria-label="Ordenar por"
+            aria-label={t("Ordenar por", "Sort by")}
             className="h-9 px-3 text-xs font-medium bg-white border border-[#E6E3DC] rounded-sm text-zinc-800 focus:outline-none focus:border-[#6B2D38]"
           >
-            <option value="bestsellers">Ordenar: Más vendidos</option>
-            <option value="price-asc">Precio: Menor a mayor</option>
-            <option value="price-desc">Precio: Mayor a menor</option>
-            <option value="rating">Mejor valorados</option>
+            <option value="bestsellers">
+              {t("Ordenar: Más vendidos", "Sort: Best Sellers")}
+            </option>
+            <option value="price-asc">
+              {t("Precio: Menor a mayor", "Price: Low to High")}
+            </option>
+            <option value="price-desc">
+              {t("Precio: Mayor a menor", "Price: High to Low")}
+            </option>
+            <option value="rating">
+              {t("Mejor valorados", "Top Rated")}
+            </option>
           </select>
         </div>
       </div>
@@ -378,8 +388,9 @@ export function CatalogBrowser({
                     onClick={() => setVisibleCount((prev) => prev + 24)}
                     className="px-7 py-3 bg-[#18181B] hover:bg-zinc-800 text-white text-xs font-semibold uppercase tracking-wider rounded-sm cursor-pointer transition-colors"
                   >
-                    Cargar más fragancias ({filtered.length - visibleCount}{" "}
-                    restantes)
+                    {t("Cargar más fragancias", "Load more fragrances")} (
+                    {filtered.length - visibleCount}{" "}
+                    {t("restantes", "remaining")})
                   </button>
                 </div>
               )}

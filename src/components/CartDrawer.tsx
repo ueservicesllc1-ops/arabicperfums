@@ -4,8 +4,10 @@ import React from "react";
 import Link from "next/link";
 import { X, Minus, Plus, Trash2, ArrowRight, ShieldCheck } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export function CartDrawer() {
+  const { t } = useLanguage();
   const {
     items,
     isOpen,
@@ -38,10 +40,13 @@ export function CartDrawer() {
         <div className="px-6 py-4 border-b border-[#E6E3DC] flex items-center justify-between">
           <div>
             <h2 className="font-serif text-xl font-semibold text-zinc-900">
-              Tu Bolsa de Compra
+              {t("Tu Bolsa de Compra", "Your Shopping Bag")}
             </h2>
             <p className="text-xs text-zinc-500">
-              Fragancias selladas · Despacho inmediato
+              {t(
+                "Fragancias selladas · Despacho inmediato",
+                "Factory-sealed fragrances · Immediate dispatch"
+              )}
             </p>
           </div>
           <button
@@ -204,7 +209,7 @@ export function CartDrawer() {
                 onClick={closeCart}
                 className="py-3 px-3 bg-white border border-[#E6E3DC] hover:border-zinc-400 text-zinc-900 text-xs font-semibold rounded-sm flex items-center justify-center transition-colors"
               >
-                Ver carrito
+                {t("Ver carrito", "View Bag")}
               </Link>
               <Link
                 href="/checkout"

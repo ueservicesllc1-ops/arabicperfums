@@ -12,28 +12,41 @@ import {
   User,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 const NAV_CATEGORIES = [
-  { label: "Inicio", href: "/" },
-  { label: "Catálogo Completo", href: "/catalogo" },
+  { es: "Inicio", en: "Home", href: "/" },
+  { es: "Catálogo Completo", en: "Full Catalog", href: "/catalogo" },
   {
-    label: "Árabes & Oud",
+    es: "Árabes & Oud",
+    en: "Arabic & Oud",
     href: "/catalogo?category=%C3%81rabes%20%26%20Oud",
   },
-  { label: "Alta Perfumería Nicho", href: "/catalogo?category=Nicho" },
   {
-    label: "Orientales & Especiados",
+    es: "Alta Perfumería Nicho",
+    en: "Niche Perfumery",
+    href: "/catalogo?category=Nicho",
+  },
+  {
+    es: "Orientales & Especiados",
+    en: "Oriental & Spicy",
     href: "/catalogo?category=Orientales%20%26%20Especiados",
   },
   {
-    label: "Florales & Ámbar",
+    es: "Florales & Ámbar",
+    en: "Floral & Amber",
     href: "/catalogo?category=Florales%20%26%20%C3%81mbar",
   },
-  { label: "Sets de Regalo", href: "/catalogo?category=Sets%20de%20Regalo" },
+  {
+    es: "Sets de Regalo",
+    en: "Gift Sets",
+    href: "/catalogo?category=Sets%20de%20Regalo",
+  },
 ];
 
 export function Header() {
   const { totalItems, subtotal } = useCart();
+  const { lang, setLang, t } = useLanguage();
   const [query, setQuery] = useState("");
   const router = useRouter();
 
@@ -55,19 +68,58 @@ export function Header() {
           <div className="flex items-center gap-5">
             <span className="inline-flex items-center gap-1.5 tracking-wide">
               <ShieldCheck className="w-3.5 h-3.5 text-[#C5A368]" />
-              100% Fragancias Originales Selladas
+              {t(
+                "100% Fragancias Originales Selladas",
+                "100% Authentic Sealed Fragrances"
+              )}
             </span>
             <span className="hidden md:inline-flex items-center gap-1.5 text-zinc-300">
               <Truck className="w-3.5 h-3.5 text-[#C5A368]" />
-              Envío estándar gratis desde $99 USD · Despacho en 24h
+              {t(
+                "Envío estándar gratis desde $99 USD · Despacho en 24h",
+                "Free standard shipping over $99 USD · Ships in 24h"
+              )}
             </span>
           </div>
-          <div className="text-zinc-300">
-            Código{" "}
-            <span className="font-semibold text-[#E5C98B] tracking-wider">
-              BIENVENIDO10
-            </span>{" "}
-            · 10% DTO. primera compra
+
+          <div className="flex items-center gap-4">
+            <span className="text-zinc-300 hidden sm:inline">
+              {t("Código", "Code")}{" "}
+              <span className="font-semibold text-[#E5C98B] tracking-wider">
+                BIENVENIDO10
+              </span>{" "}
+              · {t("10% DTO. primera compra", "10% OFF first order")}
+            </span>
+
+            {/* Switch ES / EN */}
+            <div
+              className="inline-flex items-center border border-zinc-700 rounded-sm overflow-hidden text-[10px] font-bold"
+              role="group"
+              aria-label="Language switcher"
+            >
+              <button
+                type="button"
+                onClick={() => setLang("es")}
+                className={`px-2 py-0.5 cursor-pointer transition-colors ${
+                  lang === "es"
+                    ? "bg-[#6B2D38] text-white"
+                    : "bg-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                ES
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                className={`px-2 py-0.5 cursor-pointer transition-colors ${
+                  lang === "en"
+                    ? "bg-[#6B2D38] text-white"
+                    : "bg-transparent text-zinc-400 hover:text-white"
+                }`}
+              >
+                EN
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -91,12 +143,15 @@ export function Header() {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar perfume, casa o nota (Lattafa, Oud, Vainilla, Tom Ford)..."
+            placeholder={t(
+              "Buscar perfume, casa o nota (Lattafa, Oud, Vainilla, Tom Ford)...",
+              "Search perfume, brand or note (Lattafa, Oud, Vanilla, Tom Ford)..."
+            )}
             className="w-full h-10 pl-4 pr-11 text-sm bg-[#F7F5F0] border border-[#E6E3DC] rounded-sm text-zinc-900 placeholder:text-zinc-500 focus:outline-none focus:bg-white focus:border-[#18181B] transition-colors"
           />
           <button
             type="submit"
-            aria-label="Buscar"
+            aria-label={t("Buscar", "Search")}
             className="absolute right-0 top-0 h-10 w-10 flex items-center justify-center text-zinc-500 hover:text-zinc-900 cursor-pointer"
           >
             <Search className="w-4 h-4" />
@@ -109,7 +164,7 @@ export function Header() {
             href="/catalogo"
             className="lg:hidden text-xs font-semibold text-zinc-700 hover:text-[#6B2D38]"
           >
-            Catálogo
+            {t("Catálogo", "Catalog")}
           </Link>
 
           <Link
@@ -117,7 +172,9 @@ export function Header() {
             className="inline-flex items-center gap-1.5 text-zinc-700 hover:text-[#6B2D38] font-medium transition-colors text-xs sm:text-sm"
           >
             <PackageSearch className="w-4 h-4" />
-            <span className="hidden sm:inline">Rastrear Envío</span>
+            <span className="hidden sm:inline">
+              {t("Rastrear Envío", "Track Order")}
+            </span>
           </Link>
 
           <Link
@@ -125,7 +182,9 @@ export function Header() {
             className="inline-flex items-center gap-1.5 text-zinc-700 hover:text-[#6B2D38] font-medium transition-colors text-xs sm:text-sm"
           >
             <User className="w-4 h-4" />
-            <span className="hidden sm:inline">Mi Cuenta</span>
+            <span className="hidden sm:inline">
+              {t("Mi Cuenta", "My Account")}
+            </span>
           </Link>
 
           <Link
@@ -134,7 +193,7 @@ export function Header() {
           >
             <ShoppingBag className="w-4 h-4 text-[#6B2D38]" />
             <span className="hidden sm:inline text-xs font-semibold">
-              {totalItems > 0 ? `$${subtotal.toFixed(2)}` : "Carrito"}
+              {totalItems > 0 ? `$${subtotal.toFixed(2)}` : t("Carrito", "Bag")}
             </span>
             <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 text-[11px] font-bold bg-[#6B2D38] text-white rounded-full">
               {totalItems}
@@ -149,16 +208,19 @@ export function Header() {
           <div className="flex items-center gap-7">
             {NAV_CATEGORIES.map((item) => (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 className="font-medium text-zinc-700 hover:text-[#6B2D38] tracking-wide transition-colors"
               >
-                {item.label}
+                {t(item.es, item.en)}
               </Link>
             ))}
           </div>
           <span className="text-[11px] text-zinc-500">
-            Pago seguro <strong className="text-zinc-800">SSL Encriptado</strong>
+            {t("Pago seguro", "Secure checkout")}{" "}
+            <strong className="text-zinc-800">
+              {t("SSL Encriptado", "SSL Encrypted")}
+            </strong>
           </span>
         </div>
       </nav>

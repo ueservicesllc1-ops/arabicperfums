@@ -12,8 +12,10 @@ import {
   Truck,
 } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { useLanguage } from "@/context/LanguageContext";
 
 export default function CarritoPage() {
+  const { t } = useLanguage();
   const {
     items,
     removeItem,
@@ -36,10 +38,13 @@ export default function CarritoPage() {
       <div className="flex flex-wrap items-center justify-between gap-4 pb-6 border-b border-[#E6E3DC]">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8C6D46]">
-            Bolsa de Compra
+            {t("Bolsa de Compra", "Shopping Bag")}
           </p>
           <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-zinc-900 mt-1">
-            Tu Carrito ({totalItems} {totalItems === 1 ? "artículo" : "artículos"})
+            {t("Tu Carrito", "Your Bag")} ({totalItems}{" "}
+            {totalItems === 1
+              ? t("artículo", "item")
+              : t("artículos", "items")})
           </h1>
         </div>
         <Link
@@ -47,7 +52,7 @@ export default function CarritoPage() {
           className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-zinc-600 hover:text-zinc-900"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
-          Seguir comprando
+          {t("Seguir comprando", "Continue shopping")}
         </Link>
       </div>
 
@@ -231,7 +236,7 @@ export default function CarritoPage() {
                 href="/checkout"
                 className="w-full py-3.5 px-4 bg-[#6B2D38] hover:bg-[#522029] text-white text-sm font-semibold rounded-sm flex items-center justify-center gap-2 transition-colors"
               >
-                Continuar al Checkout
+                {t("Continuar al Checkout", "Proceed to Checkout")}
                 <ArrowRight className="w-4 h-4" />
               </Link>
 
