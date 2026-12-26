@@ -5,6 +5,7 @@ import {
   getOrCreateUserProfile,
   USER_SESSION_COOKIE,
 } from "@/lib/firebaseAuth";
+import { sendVerificationEmail } from "@/lib/mailer";
 
 export async function POST(req: NextRequest) {
   try {
@@ -23,7 +24,30 @@ export async function POST(req: NextRequest) {
     const session = await firebaseSignUp(email, password, displayName);
     const profile = await getOrCreateUserProfile(session);
 
-    const res = NextResponse.json({ ok: true, profile });
+    const siteUrl =
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      req.headers.get("origin") ||
+      "http://localhost:3005";
+
+    let verification = { sent: false, method: "none" as string };
+    try {
+      verification = await sendVerificationEmail({
+        to: email,
+        name: displayName || profile.displayName,
+        uid: session.uid,
+        idToken: session.idToken,
+        siteUrl,
+      });
+    } catch (mailErr) {
+      console.error("Verification email error:", mailErr);
+    }
+
+    const res = NextResponse.json({
+      ok: true,
+      profile,
+      verificationSent: verification.sent,
+      verificationMethod: verification.method,
+    });
     res.cookies.set(USER_SESSION_COOKIE, encodeSessionCookie(session), {
       httpOnly: true,
       sameSite: "lax",
