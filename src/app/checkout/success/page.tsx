@@ -21,6 +21,19 @@ function SuccessContent() {
 
   useEffect(() => {
     clearCart();
+    if (sessionId && sessionId !== "cs_confirmado") {
+      fetch("/api/orders/confirm-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sessionId,
+          email,
+          total,
+          tracking,
+          city,
+        }),
+      }).catch(() => {});
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

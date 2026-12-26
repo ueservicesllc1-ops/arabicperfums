@@ -125,3 +125,76 @@ export async function sendVerificationEmail(params: {
 
   return { sent: false, method: "none" };
 }
+
+const emailedSessions = new Set<string>();
+
+export async function sendOrderConfirmationEmail(params: {
+  sessionId: string;
+  to: string;
+  customerName?: string;
+  amountTotal: number;
+  currency?: string;
+  trackingNumber?: string;
+  shippingCity?: string;
+  siteUrl: string;
+}): Promise<{ sent: boolean; reason?: string }> {
+  if (!isGmailConfigured()) {
+    return { sent: false, reason: "gmail_not_configured" };
+  }
+  if (!params.to) {
+    return { sent: false, reason: "missing_recipient" };
+  }
+  if (emailedSessions.has(params.sessionId)) {
+    return { sent: false, reason: "already_sent" };
+  }
+
+  emailedSessions.add(params.sessionId);
+
+  const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+      user: process.env.GMAIL_USER!,
+      pass: process.env.GMAIL_APP_PASSWORD!,
+    },
+  });
+
+  const orderShort = params.sessionId.slice(-10).toUpperCase();
+  const trackLink = params.trackingNumber
+    ? `${params.siteUrl}/rastreo?tracking=${encodeURIComponent(
+        params.trackingNumber
+      )}`
+    : `${params.siteUrl}/rastreo`;
+
+  await transporter.sendMail({
+    from: `"Arabic Perfums" <${process.env.GMAIL_USER!}>`,
+    to: params.to,
+    subject: `Confirmación de tu pedido #${orderShort} — Arabic Perfums`,
+    html: `
+      <div style="font-family: Georgia, serif; max-width: 560px; margin: 0 auto; padding: 32px; background: #FAF9F6; border: 1px solid #E6E3DC;">
+        <h1 style="color: #6B2D38; font-size: 24px; margin-bottom: 6px;">ARABIC PERFUMS</h1>
+        <p style="font-family: Arial, sans-serif; color: #8C6D46; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin-top: 0;">
+          Confirmación de Compra
+        </p>
+        <p style="font-family: Arial, sans-serif; color: #18181B; font-size: 15px; line-height: 1.6;">
+          Hola <strong>${params.customerName || "cliente"}</strong>, recibimos tu pago correctamente. Estamos preparando tu pedido para despacho en 24h hábiles.
+        </p>
+        <div style="font-family: Arial, sans-serif; background: #FFFFFF; border: 1px solid #E6E3DC; padding: 16px; margin: 20px 0; font-size: 13px; color: #27272A;">
+          <p style="margin: 6px 0;"><strong>Pedido:</strong> #${orderShort}</p>
+          <p style="margin: 6px 0;"><strong>Total pagado:</strong> $${params.amountTotal.toFixed(2)} ${(params.currency || "USD").toUpperCase()}</p>
+          ${params.shippingCity ? `<p style="margin: 6px 0;"><strong>Destino:</strong> ${params.shippingCity}</p>` : ""}
+          ${params.trackingNumber ? `<p style="margin: 6px 0;"><strong>Número de guía:</strong> ${params.trackingNumber}</p>` : ""}
+        </div>
+        <p style="margin: 24px 0;">
+          <a href="${trackLink}" style="font-family: Arial, sans-serif; background: #6B2D38; color: #FFFFFF; padding: 12px 24px; text-decoration: none; font-weight: bold; font-size: 13px; border-radius: 2px;">
+            Rastrear mi pedido
+          </a>
+        </p>
+        <p style="font-family: Arial, sans-serif; color: #71717A; font-size: 12px;">
+          Gracias por comprar en Arabic Perfums.
+        </p>
+      </div>
+    `,
+  });
+
+  return { sent: true };
+}

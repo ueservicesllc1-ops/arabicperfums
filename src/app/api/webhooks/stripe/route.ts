@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getStripeClient } from "@/lib/stripe";
 import { purchaseShippoLabel } from "@/lib/shippo";
 import { getFirestoreDb, saveOrderToFirestore } from "@/lib/firestore";
+import { sendOrderConfirmationEmail } from "@/lib/mailer";
 import { FieldValue } from "firebase-admin/firestore";
 
 export async function POST(req: NextRequest) {
@@ -39,12 +40,19 @@ export async function POST(req: NextRequest) {
         labelData = await purchaseShippoLabel(shippoRateId);
       }
 
+      const customerEmail =
+        session.customer_details?.email || session.customer_email || "";
+      const customerName =
+        session.metadata?.customerName || session.customer_details?.name || "";
+      const amountTotal = (session.amount_total || 0) / 100;
+      const currency = (session.currency || "usd").toUpperCase();
+
       await saveOrderToFirestore({
         sessionId: session.id,
-        customerEmail: session.customer_details?.email || session.customer_email || "",
-        customerName: session.metadata?.customerName || session.customer_details?.name || "",
-        amountTotal: (session.amount_total || 0) / 100,
-        currency: (session.currency || "usd").toUpperCase(),
+        customerEmail,
+        customerName,
+        amountTotal,
+        currency,
         paymentStatus: session.payment_status || "paid",
         shippoRateId: shippoRateId || undefined,
         trackingNumber: labelData.trackingNumber,
@@ -53,6 +61,19 @@ export async function POST(req: NextRequest) {
         shippingCity: session.metadata?.shippingCity,
         createdAt: new Date().toISOString(),
       });
+
+      const siteUrl =
+        process.env.NEXT_PUBLIC_SITE_URL || "https://arabicperfums.up.railway.app";
+      await sendOrderConfirmationEmail({
+        sessionId: session.id,
+        to: customerEmail,
+        customerName,
+        amountTotal,
+        currency,
+        trackingNumber: labelData.trackingNumber,
+        shippingCity: session.metadata?.shippingCity,
+        siteUrl,
+      }).catch((err) => console.error("Order email error:", err));
 
       const userId = session.metadata?.userId;
       const pointsEarned = Number(session.metadata?.pointsEarned || 0);
