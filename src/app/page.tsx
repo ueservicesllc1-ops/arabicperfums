@@ -39,11 +39,37 @@ const FEATURED_COLLECTIONS = [
   },
 ];
 
+async function hasWorkingImage(url: string): Promise<boolean> {
+  if (url.startsWith("/")) return true;
+  try {
+    const res = await fetch(url, {
+      method: "HEAD",
+      signal: AbortSignal.timeout(2500),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function LiveBestSellersAndBrands() {
   await connection();
   const { products } = await getCatalogProducts();
-  const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
-  const displaySellers = bestSellers.length >= 4 ? bestSellers : products.slice(0, 4);
+  const pool = products.filter((p) => p.isBestSeller);
+  const candidates = (pool.length >= 12 ? pool : products).slice(0, 16);
+
+  const checks = await Promise.all(
+    candidates.map(async (p) => ({
+      product: p,
+      ok: await hasWorkingImage(p.image),
+    }))
+  );
+
+  const displaySellers = checks
+    .filter((c) => c.ok)
+    .map((c) => c.product)
+    .slice(0, 4);
+
   const liveBrands = Array.from(new Set(products.map((p) => p.brand)))
     .sort()
     .slice(0, 28);
