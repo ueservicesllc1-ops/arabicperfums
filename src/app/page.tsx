@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -39,6 +40,7 @@ const FEATURED_COLLECTIONS = [
 ];
 
 async function LiveBestSellersAndBrands() {
+  await connection();
   const { products } = await getCatalogProducts();
   const bestSellers = products.filter((p) => p.isBestSeller).slice(0, 4);
   const displaySellers = bestSellers.length >= 4 ? bestSellers : products.slice(0, 4);

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { getCatalogProducts } from "@/lib/catalog";
 
@@ -9,6 +10,7 @@ export const metadata = {
 };
 
 async function LiveCatalogLoader() {
+  await connection();
   const { products } = await getCatalogProducts();
   return <CatalogBrowser products={products} />;
 }

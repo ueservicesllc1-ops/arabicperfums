@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { PERFUMES } from "@/data/perfumes";
 import { getCatalogProductBySlug, getCatalogProducts } from "@/lib/catalog";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
@@ -16,6 +17,7 @@ export function generateStaticParams() {
 }
 
 async function PerfumeContent({ slug }: { slug: string }) {
+  await connection();
   const product = await getCatalogProductBySlug(slug);
 
   if (!product) {
