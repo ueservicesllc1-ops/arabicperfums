@@ -18,7 +18,9 @@ function resolvePublicBaseUrl(req: NextRequest): string {
   if (
     envUrl &&
     envUrl.startsWith("https://") &&
-    !envUrl.includes("localhost")
+    !envUrl.includes("localhost") &&
+    !envUrl.includes("tu-dominio") &&
+    !envUrl.includes("reemplaza")
   ) {
     return envUrl.replace(/\/+$/, "");
   }
