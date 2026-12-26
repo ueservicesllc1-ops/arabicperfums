@@ -172,6 +172,15 @@ export async function POST(req: NextRequest) {
         });
       }
 
+      const productIdsMeta = verifiedItems
+        .map((entry) => entry.product.id)
+        .join(",")
+        .slice(0, 500);
+      const totalQtyMeta = verifiedItems.reduce(
+        (sum, entry) => sum + entry.quantity,
+        0
+      );
+
       const session = await stripe.checkout.sessions.create({
         mode: "payment",
         customer_email: address.email,
@@ -186,6 +195,8 @@ export async function POST(req: NextRequest) {
           userId: sessionUser?.uid || "",
           pointsRedeemed: String(pointsRedeemed),
           pointsEarned: String(pointsEarned),
+          productIds: productIdsMeta,
+          totalQty: String(totalQtyMeta),
         },
         success_url: `${siteUrl}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${siteUrl}/checkout?cancelled=1`,

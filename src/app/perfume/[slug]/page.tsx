@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -10,6 +11,58 @@ import { ProductCard } from "@/components/ProductCard";
 
 interface PerfumePageProps {
   params: Promise<{ slug: string }>;
+}
+
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/+$/, "") ||
+  "https://arabicperfums-production.up.railway.app";
+
+export async function generateMetadata({
+  params,
+}: PerfumePageProps): Promise<Metadata> {
+  await connection();
+  const { slug } = await params;
+  const product = await getCatalogProductBySlug(slug);
+  if (!product) {
+    return { title: "Fragancia no encontrada | Arabic Perfums" };
+  }
+
+  const variant = product.variants[0];
+  const priceStr = variant ? variant.price.toFixed(2) : "0.00";
+  const availability =
+    variant && variant.stock > 0 ? "in stock" : "out of stock";
+  const imageUrl = product.image.startsWith("/")
+    ? `${SITE_URL}${product.image}`
+    : product.image;
+  const canonicalUrl = `${SITE_URL}/perfume/${product.slug}`;
+
+  return {
+    title: `${product.name} | Arabic Perfums`,
+    description: (product.description || product.subtitle || product.name).slice(
+      0,
+      300
+    ),
+    openGraph: {
+      title: product.name,
+      description: (
+        product.description ||
+        product.subtitle ||
+        product.name
+      ).slice(0, 300),
+      url: canonicalUrl,
+      images: imageUrl ? [{ url: imageUrl }] : undefined,
+    },
+    other: {
+      "og:price:amount": priceStr,
+      "og:price:currency": "USD",
+      "product:price:amount": priceStr,
+      "product:price:currency": "USD",
+      "product:brand": product.brand,
+      "product:availability": availability,
+      "product:condition": "new",
+      "product:retailer_item_id": product.id,
+    },
+  };
 }
 
 export function generateStaticParams() {
@@ -29,8 +82,42 @@ async function PerfumeContent({ slug }: { slug: string }) {
     .filter((p) => p.id !== product.id && p.category === product.category)
     .slice(0, 3);
 
+  const variant = product.variants[0];
+  const imageUrl = product.image.startsWith("/")
+    ? `${SITE_URL}${product.image}`
+    : product.image;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    productID: product.id,
+    sku: variant?.sku || product.id,
+    name: product.name,
+    description: product.description || product.subtitle || product.name,
+    image: imageUrl,
+    brand: {
+      "@type": "Brand",
+      name: product.brand,
+    },
+    offers: {
+      "@type": "Offer",
+      url: `${SITE_URL}/perfume/${product.slug}`,
+      priceCurrency: "USD",
+      price: variant ? variant.price.toFixed(2) : "0.00",
+      availability:
+        variant && variant.stock > 0
+          ? "https://schema.org/InStock"
+          : "https://schema.org/OutOfStock",
+      itemCondition: "https://schema.org/NewCondition",
+    },
+  };
+
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <ProductDetailClient product={product} />
 
       {related.length > 0 && (

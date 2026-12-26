@@ -48,15 +48,18 @@ function SuccessContent() {
           .then((r) => r.json())
           .then((data) => {
             if (data.paid && Number(data.value) > 0) {
-              trackMetaEvent(
-                "Purchase",
-                {
-                  value: Number(data.value),
-                  currency: data.currency || "USD",
-                  content_type: "product",
-                },
-                { eventID: sessionId }
-              );
+              const purchaseParams: Record<string, unknown> = {
+                value: Number(data.value),
+                currency: data.currency || "USD",
+                content_type: "product",
+              };
+              if (Array.isArray(data.contentIds) && data.contentIds.length > 0) {
+                purchaseParams.content_ids = data.contentIds;
+              }
+              if (Number(data.numItems) > 0) {
+                purchaseParams.num_items = Number(data.numItems);
+              }
+              trackMetaEvent("Purchase", purchaseParams, { eventID: sessionId });
               try {
                 localStorage.setItem(storageKey, "1");
               } catch {

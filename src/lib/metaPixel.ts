@@ -10,9 +10,19 @@ declare global {
 export function trackMetaEvent(
   eventName: string,
   params?: Record<string, unknown>,
-  options?: { eventID?: string }
+  options?: { eventID?: string },
+  attempt = 0
 ) {
-  if (typeof window === "undefined" || typeof window.fbq !== "function") {
+  if (typeof window === "undefined") {
+    return;
+  }
+
+  if (typeof window.fbq !== "function") {
+    if (attempt < 15) {
+      window.setTimeout(() => {
+        trackMetaEvent(eventName, params, options, attempt + 1);
+      }, 200);
+    }
     return;
   }
 
